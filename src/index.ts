@@ -47,8 +47,7 @@ export default {
       const {results}=await env.DB.prepare("SELECT id FROM anon_participants WHERE group_id=? ORDER BY created_at,id").bind(group.id).all<{id:string}>();
       if(results.length<2) return json({error:"두 명 이상 참가해야 추첨할 수 있습니다."},400);
       const givers=results.map(x=>x.id), receivers=[...givers];
-      for(let i=receivers.length-1;i>0;i--){const j=await randomIndex(i+1);[receivers[i],receivers[j]]=[receivers[j],receivers[i]];}
-      if(receivers.every((x,i)=>x===givers[i])) { const shift=1+await randomIndex(receivers.length-1); receivers.push(...receivers.splice(0,shift)); }
+      for(let i=receivers.length-1;i>0;i--){const j=await randomIndex(i);[receivers[i],receivers[j]]=[receivers[j],receivers[i]];}
       const statements=[
         ...givers.map((giver,i)=>env.DB.prepare("INSERT INTO anon_assignments(group_id,giver_id,receiver_id) VALUES(?,?,?)").bind(group.id,giver,receivers[i])),
         env.DB.prepare("UPDATE anon_groups SET drawn=1 WHERE id=? AND drawn=0").bind(group.id)
