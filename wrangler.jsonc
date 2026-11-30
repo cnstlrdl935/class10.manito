@@ -12,7 +12,7 @@
     {
       "binding": "DB",
       "database_name": "class10-manito-db",
-      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+      "database_id": "7649a744-f39e-4518-ad19-09fb0d34938f",
       "migrations_dir": "migrations"
     }
   ]
