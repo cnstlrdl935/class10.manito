@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
+    "deploy": "wrangler d1 migrations apply class10-manito-db --remote && wrangler deploy",
     "db:create": "wrangler d1 create class10-manito-db",
     "db:migrate": "wrangler d1 migrations apply class10-manito-db --remote"
   },
