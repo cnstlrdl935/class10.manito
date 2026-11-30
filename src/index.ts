@@ -21,13 +21,13 @@ export default {
     if(path==="/api/groups" && method==="POST") {
       const data=await body(req), name=cleanName(data.name);
       if(name.length<2 || name.length>40) return json({error:"모임 이름은 2~40자로 입력해 주세요."},400);
-      const groupId=randomId(), inviteCode=makeCode(4), organizerCode=makeCode(24);
+      const groupId=randomId(), inviteCode=makeCode(8), organizerCode=makeCode(24);
       await env.DB.prepare("INSERT INTO anon_groups(id,name,invite_code,organizer_hash) VALUES(?,?,?,?)").bind(groupId,name,inviteCode,await hash(organizerCode)).run();
       return json({group_id:groupId,name,invite_code:inviteCode,organizer_code:organizerCode});
     }
     if(path==="/api/join") {
       const data=await body(req), invite=typeof data.invite_code==="string"?data.invite_code.trim().toUpperCase():"", name=cleanName(data.name);
-      if(!/^[A-F0-9]{8}$/.test(invite)) return json({error:"초대 코드를 확인해 주세요."},400);
+      if(!/^[A-F0-9]{16}$/.test(invite)) return json({error:"초대 코드를 확인해 주세요."},400);
       if(name.length<1 || name.length>24) return json({error:"이름은 1~24자로 입력해 주세요."},400);
       const group=await env.DB.prepare("SELECT id,drawn FROM anon_groups WHERE invite_code=?").bind(invite).first<{id:string,drawn:number}>();
       if(!group) return json({error:"모임을 찾을 수 없습니다. 초대 코드를 확인해 주세요."},404);
