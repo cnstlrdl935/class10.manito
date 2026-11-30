@@ -1,13 +1,46 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7f8fc"><title>class10.manito</title><style>
-:root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#20243a;background:#f7f8fc}*{box-sizing:border-box}body{margin:0}.wrap{max-width:760px;margin:auto;padding:42px 20px}.brand{font-size:13px;font-weight:800;letter-spacing:.12em;color:#6759d6}.hero{margin:30px 0}.hero h1{font-size:clamp(32px,6vw,48px);letter-spacing:-.05em;margin:0 0 10px}.hero p,.muted{color:#74798e}.panel{background:white;border:1px solid #e9eaf1;border-radius:20px;padding:22px;margin:14px 0;box-shadow:0 12px 36px #28315b0a}.field{display:block;width:100%;padding:14px;border:1px solid #e2e4ed;border-radius:11px;margin:9px 0 14px;font-size:16px}.btn{border:0;border-radius:11px;padding:12px 16px;background:#eeeefe;color:#5549c5;font-weight:700;cursor:pointer;margin:4px 4px 4px 0}.primary{background:#6558d8;color:white}.muted{font-size:13px}.error{color:#c33;margin-top:10px}.success{color:#23845d}.code{font-family:ui-monospace,monospace;font-size:18px;letter-spacing:.06em;overflow-wrap:anywhere;background:#f5f4ff;border-radius:10px;padding:13px;margin:8px 0}.section-title{margin:0 0 8px}.hidden{display:none}.result{font-size:24px;font-weight:800;color:#6558d8;margin-top:14px}.notice{background:#fff8e8;border-radius:10px;padding:12px;color:#76591d;font-size:13px;line-height:1.6}.divider{border:0;border-top:1px solid #eee;margin:22px 0}@media(max-width:540px){.wrap{padding:28px 15px}.panel{padding:18px}}
-</style></head><body><main class="wrap"><div class="brand">CLASS 10 · MANITO</div><header class="hero"><h1>회원가입 없이<br>마니또를 시작하세요.</h1><p>이름을 등록하고 추첨한 뒤, 나만의 개인 코드로 결과를 확인하세요.</p></header>
-<section class="panel"><h2 class="section-title">새 모임 만들기</h2><p class="muted">모임을 만든 사람은 관리자 코드로 추첨을 진행합니다.</p><input id="newName" class="field" maxlength="40" placeholder="모임 이름 (예: 1학년 3반 마니또)"><button class="btn primary" onclick="createGroup()">모임 만들기</button><div id="createMsg"></div></section>
-<section class="panel"><h2 class="section-title">모임 참가하기</h2><input id="joinInvite" class="field" maxlength="16" placeholder="초대 코드"><input id="joinName" class="field" maxlength="24" placeholder="내 이름"><button class="btn primary" onclick="joinGroup()">참가 등록</button><div id="joinMsg"></div></section>
-<section class="panel"><h2 class="section-title">관리자 추첨</h2><p class="muted">모임 생성 때 발급된 초대 코드와 관리자 코드를 입력하세요.</p><input id="drawInvite" class="field" maxlength="16" placeholder="초대 코드"><input id="organizerCode" class="field" placeholder="관리자 코드" autocomplete="off"><button class="btn primary" onclick="draw()">자동 추첨하기</button><div id="drawMsg"></div></section>
-<section class="panel"><h2 class="section-title">내 마니또 확인</h2><p class="muted">참가 등록 때 발급된 개인 코드가 필요합니다.</p><input id="resultInvite" class="field" maxlength="16" placeholder="초대 코드"><input id="personalCode" class="field" placeholder="내 개인 코드" autocomplete="off"><button class="btn primary" onclick="showResult()">결과 확인</button><div id="resultMsg"></div></section>
+:root{color-scheme:light;--ink:#20243a;--muted:#747b91;--line:#e8eaf2;--paper:#fff;--bg:#f5f6fb;--violet:#6658d8;--violet-dark:#5144c2;--soft:#f0efff;--green:#16845b;--red:#c43e50;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#e8e5ff 0,transparent 48%),var(--bg)}
+.wrap{width:min(100% - 36px,860px);margin:0 auto;padding:34px 0 64px}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:54px}
+.brand{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:850;letter-spacing:.12em;color:#5549c5}
+.brand-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--violet);color:white;font-size:17px;letter-spacing:0}
+.top-tag{font-size:12px;color:var(--muted);border:1px solid var(--line);background:#ffffffb8;border-radius:999px;padding:8px 12px}
+.hero{max-width:650px;margin:0 auto 34px;text-align:center}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--violet);margin:0 0 14px}
+.hero h1{font-size:clamp(34px,7vw,54px);line-height:1.13;letter-spacing:-.055em;margin:0 0 16px}
+.hero p{max-width:520px;margin:0 auto;color:var(--muted);font-size:16px;line-height:1.75}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 28px}
+.step{display:flex;align-items:center;gap:10px;padding:13px 15px;background:#ffffffb8;border:1px solid var(--line);border-radius:15px;color:#555d73;font-size:13px}
+.step-num{display:grid;place-items:center;flex:0 0 26px;height:26px;border-radius:9px;background:var(--soft);color:var(--violet);font-weight:800}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.panel{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:23px;box-shadow:0 8px 28px #252b4a08}
+.panel-head{display:flex;align-items:flex-start;gap:13px;margin-bottom:18px}
+.panel-icon{display:grid;place-items:center;flex:0 0 40px;height:40px;border-radius:13px;background:var(--soft);color:var(--violet);font-size:18px;font-weight:800}
+.panel h2{font-size:18px;letter-spacing:-.025em;margin:1px 0 5px}
+.panel .muted{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
+.field{display:block;width:100%;height:48px;padding:0 14px;border:1px solid #dfe2ec;border-radius:12px;margin:10px 0;background:#fbfcff;color:var(--ink);font:inherit;font-size:15px;outline:none;transition:border-color .15s,box-shadow .15s}
+.field::placeholder{color:#a0a5b5}.field:focus{border-color:var(--violet);box-shadow:0 0 0 3px #6658d81a;background:white}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid transparent;border-radius:12px;padding:0 17px;background:#f0efff;color:var(--violet-dark);font:inherit;font-size:14px;font-weight:750;cursor:pointer;transition:transform .15s,background .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-1px);background:#e8e6ff}.btn:focus-visible{outline:3px solid #aaa2ff;outline-offset:2px}
+.primary{width:100%;background:var(--violet);color:white;box-shadow:0 5px 12px #6658d82b}.primary:hover{background:var(--violet-dark)}
+.muted{font-size:13px;color:var(--muted)}.error{color:var(--red);font-size:13px;line-height:1.5;margin:12px 0 0}.success{color:var(--green);font-size:14px;line-height:1.6;margin-top:14px}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px;letter-spacing:.07em;overflow-wrap:anywhere;background:#f6f5ff;border:1px solid #e9e6ff;border-radius:12px;padding:14px;margin:8px 0;color:#4238a4}
+.result{font-size:23px;line-height:1.4;font-weight:850;letter-spacing:-.035em;color:var(--violet);margin-top:15px;padding:18px;background:#f5f3ff;border-radius:14px}
+.notice{background:#fff9e9;border:1px solid #f3e8c9;border-radius:14px;padding:14px 16px;color:#735a25;font-size:13px;line-height:1.7;margin:22px 0 0}
+.divider{border:0;border-top:1px solid var(--line);margin:22px 0}.hidden{display:none}
+.footer{text-align:center;color:#a0a5b5;font-size:12px;margin-top:30px}
+@media(max-width:640px){.wrap{width:min(100% - 28px,480px);padding:22px 0 42px}.topbar{margin-bottom:38px}.top-tag{font-size:11px}.hero{margin-bottom:26px}.hero p{font-size:14px}.steps{gap:7px}.step{padding:10px 8px;gap:7px;font-size:11px;line-height:1.35}.step-num{flex-basis:23px;height:23px}.cards{grid-template-columns:1fr;gap:12px}.panel{padding:19px}.panel h2{font-size:17px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style></head><body><main class="wrap"><div class="topbar"><div class="brand"><span class="brand-mark">M</span> CLASS 10 · MANITO</div><span class="top-tag">회원가입 없이 간편하게</span></div><header class="hero"><p class="eyebrow">SECRET FRIEND, MADE SIMPLE</p><h1>회원가입 없이<br>마니또를 시작하세요.</h1><p>이름을 등록하고 추첨한 뒤, 나만의 개인 코드로 결과를 확인하세요.</p></header>
+<div class="steps"><div class="step"><span class="step-num">1</span> 모임 만들기</div><div class="step"><span class="step-num">2</span> 친구들 참가</div><div class="step"><span class="step-num">3</span> 비밀 추첨</div></div>
+<div class="cards"><section class="panel"><div class="panel-head"><span class="panel-icon">＋</span><div><h2 class="section-title">새 모임 만들기</h2><p class="muted">모임을 만들고 초대 코드를 발급받으세요.</p></div></div><input id="newName" class="field" maxlength="40" placeholder="모임 이름 (예: 1학년 3반 마니또)"><button class="btn primary" onclick="createGroup()">모임 만들기</button><div id="createMsg"></div></section>
+<section class="panel"><div class="panel-head"><span class="panel-icon">↗</span><div><h2 class="section-title">모임 참가하기</h2><p class="muted">전달받은 초대 코드와 이름을 입력하세요.</p></div></div><input id="joinInvite" class="field" maxlength="16" placeholder="초대 코드"><input id="joinName" class="field" maxlength="24" placeholder="내 이름"><button class="btn primary" onclick="joinGroup()">참가 등록</button><div id="joinMsg"></div></section>
+<section class="panel"><div class="panel-head"><span class="panel-icon">✦</span><div><h2 class="section-title">관리자 추첨</h2><p class="muted">모임 생성 시 받은 관리자 코드가 필요합니다.</p></div></div><input id="drawInvite" class="field" maxlength="16" placeholder="초대 코드"><input id="organizerCode" class="field" placeholder="관리자 코드" autocomplete="off"><button class="btn primary" onclick="draw()">자동 추첨하기</button><div id="drawMsg"></div></section>
+<section class="panel"><div class="panel-head"><span class="panel-icon">◎</span><div><h2 class="section-title">내 마니또 확인</h2><p class="muted">나만의 개인 코드로 결과를 확인하세요.</p></div></div><input id="resultInvite" class="field" maxlength="16" placeholder="초대 코드"><input id="personalCode" class="field" placeholder="내 개인 코드" autocomplete="off"><button class="btn primary" onclick="showResult()">결과 확인</button><div id="resultMsg"></div></section></div>
 <p class="notice">중요: 관리자 코드와 개인 코드는 다시 표시되지 않습니다. 생성·참가 직후 안전한 곳에 저장하세요. 개인 코드를 다른 사람에게 알려주면 해당 참가자의 마니또 결과가 공개될 수 있습니다.</p>
-</main><script>
+<div class="footer">CLASS 10 MANITO · 즐거운 비밀 친구 만들기</div></main><script>
 const $=id=>document.getElementById(id);
 async function api(path,data){const r=await fetch('/api'+path,{method:data?'POST':'GET',headers:data?{'content-type':'application/json'}:{},body:data?JSON.stringify(data):undefined,cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'요청에 실패했습니다.');return d}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
