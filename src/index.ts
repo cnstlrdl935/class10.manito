@@ -3,6 +3,15 @@ const json = (data: unknown, status = 200) => new Response(JSON.stringify(data),
 const randomId = () => crypto.randomUUID();
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
 async function hash(value:string) { return hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value))); }
+const ADMIN_SALT=Uint8Array.from(atob("ukTi/bFtuqJWYa3eEROMgg=="),c=>c.charCodeAt(0));
+const ADMIN_HASH=Uint8Array.from(atob("eNqoirKyDLuWZoZEhq2bgiP94zi0hrrn2sw3gqTpW+U="),c=>c.charCodeAt(0));
+async function verifyAdminPassword(value:string) {
+ const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(value),"PBKDF2",false,["deriveBits"]);
+ const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:ADMIN_SALT,iterations:310000,hash:"SHA-256"},key,256);
+ const candidate=new Uint8Array(bits);
+ let diff=0; for(let i=0;i<candidate.length;i++) diff|=candidate[i]^ADMIN_HASH[i];
+ return diff===0;
+}
 function makeCode(bytes=18) { const a=crypto.getRandomValues(new Uint8Array(bytes)); return [...a].map(x=>x.toString(16).padStart(2,"0")).join("").toUpperCase(); }
 function cleanName(value:unknown) { return typeof value==="string" ? value.trim().replace(/\s+/g," ") : ""; }
 async function body(req:Request) { try { return await req.json() as Record<string,unknown>; } catch { return {}; } }
@@ -18,8 +27,15 @@ export default {
   if(path.startsWith("/api/")) {
    if(method!=="POST" && !(method==="GET" && path==="/api/status")) return json({error:"지원하지 않는 요청입니다."},405);
    try {
+    if(path==="/api/admin/verify" && method==="POST") {
+      const data=await body(req), password=typeof data.password==="string"?data.password:"";
+      if(!await verifyAdminPassword(password)) return json({error:"관리자 비밀번호가 올바르지 않습니다."},403);
+      return json({ok:true});
+    }
     if(path==="/api/groups" && method==="POST") {
-      const data=await body(req), name=cleanName(data.name);
+      const data=await body(req);
+      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password)) return json({error:"관리자 인증이 필요합니다."},403);
+      const name=cleanName(data.name);
       if(name.length<2 || name.length>40) return json({error:"모임 이름은 2~40자로 입력해 주세요."},400);
       const groupId=randomId(), inviteCode=makeCode(8), organizerCode=makeCode(24);
       await env.DB.prepare("INSERT INTO anon_groups(id,name,invite_code,organizer_hash) VALUES(?,?,?,?)").bind(groupId,name,inviteCode,await hash(organizerCode)).run();
@@ -39,7 +55,9 @@ export default {
       return json({ok:true,name,personal_code:personalCode});
     }
     if(path==="/api/draw") {
-      const data=await body(req), invite=typeof data.invite_code==="string"?data.invite_code.trim().toUpperCase():"", organizer=typeof data.organizer_code==="string"?data.organizer_code.trim().toUpperCase():"";
+      const data=await body(req);
+      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password)) return json({error:"관리자 인증이 필요합니다."},403);
+      const invite=typeof data.invite_code==="string"?data.invite_code.trim().toUpperCase():"", organizer=typeof data.organizer_code==="string"?data.organizer_code.trim().toUpperCase():"";
       const group=await env.DB.prepare("SELECT id,drawn,organizer_hash FROM anon_groups WHERE invite_code=?").bind(invite).first<{id:string,drawn:number,organizer_hash:string}>();
       if(!group) return json({error:"모임을 찾을 수 없습니다."},404);
       if(await hash(organizer)!==group.organizer_hash) return json({error:"모임 관리자 코드가 올바르지 않습니다."},403);
