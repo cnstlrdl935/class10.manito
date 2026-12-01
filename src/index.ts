@@ -91,7 +91,7 @@ export default {
       return json(group);
     }
     return json({error:"요청을 찾을 수 없습니다."},404);
-   } catch { return json({error:"서버 처리 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."},500); }
+   } catch (error) { console.error("API 처리 오류:", path, error); return json({error:"서버 처리 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."},500); }
   }
   return env.ASSETS.fetch(req);
  }
