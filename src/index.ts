@@ -10,6 +10,8 @@ async function verifyAdminPassword(value:string) {
 }
 function makeCode(bytes=18) { const a=crypto.getRandomValues(new Uint8Array(bytes)); return [...a].map(x=>x.toString(16).padStart(2,"0")).join("").toUpperCase(); }
 function makeInviteCode() { const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; const bytes=crypto.getRandomValues(new Uint8Array(6)); return [...bytes].map(x=>alphabet[x&31]).join(""); }
+function normalizeInviteCode(value:string) { return value.trim().toUpperCase().replace(/-/g,""); }
+function formatInviteCode(value:string) { return value.length===6 ? value.slice(0,3)+"-"+value.slice(3) : value; }
 function cleanName(value:unknown) { return typeof value==="string" ? value.trim().replace(/\s+/g," ") : ""; }
 async function body(req:Request) { try { return await req.json() as Record<string,unknown>; } catch { return {}; } }
 async function randomIndex(max:number) {
@@ -43,10 +45,10 @@ export default {
           created=true;
         } catch(error) { if(attempt===4) throw error; }
       }
-      return json({group_id:groupId,name,invite_code:inviteCode,organizer_code:organizerCode});
+      return json({group_id:groupId,name,invite_code:formatInviteCode(inviteCode),organizer_code:organizerCode});
     }
     if(path==="/api/join") {
-      const data=await body(req), invite=typeof data.invite_code==="string"?data.invite_code.trim().toUpperCase():"", name=cleanName(data.name);
+      const data=await body(req), invite=typeof data.invite_code==="string"?normalizeInviteCode(data.invite_code):"", name=cleanName(data.name);
       if(!/^(?:[A-HJ-NP-Z2-9]{6}|[A-F0-9]{16})$/.test(invite)) return json({error:"초대 코드를 확인해 주세요."},400);
       if(name.length<1 || name.length>24) return json({error:"이름은 1~24자로 입력해 주세요."},400);
       const group=await env.DB.prepare("SELECT id,drawn FROM anon_groups WHERE invite_code=?").bind(invite).first<{id:string,drawn:number}>();
@@ -111,7 +113,7 @@ export default {
       return json(result);
     }
     if(path==="/api/status" && method==="GET") {
-      const invite=(url.searchParams.get("invite_code")||"").trim().toUpperCase();
+      const invite=normalizeInviteCode(url.searchParams.get("invite_code")||"");
       const group=await env.DB.prepare("SELECT id,name,drawn,(SELECT COUNT(*) FROM anon_participants p WHERE p.group_id=anon_groups.id) AS participant_count FROM anon_groups WHERE invite_code=?").bind(invite).first();
       if(!group) return json({error:"모임을 찾을 수 없습니다."},404);
       return json(group);
