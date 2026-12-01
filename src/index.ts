@@ -69,6 +69,17 @@ export default {
       const {results}=await env.DB.prepare("SELECT name FROM anon_participants WHERE group_id=? ORDER BY created_at,id").bind(group.id).all<{name:string}>();
       return json({name:group.name,drawn:!!group.drawn,participant_count:results.length,participants:results.map(x=>x.name)});
     }
+    if(path==="/api/draw-results" && method==="POST") {
+      const data=await body(req);
+      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password)) return json({error:"관리자 인증이 필요합니다."},403);
+      const invite=typeof data.invite_code==="string"?data.invite_code.trim().toUpperCase():"", organizer=typeof data.organizer_code==="string"?data.organizer_code.trim().toUpperCase():"";
+      const group=await env.DB.prepare("SELECT id,name,drawn,organizer_hash FROM anon_groups WHERE invite_code=?").bind(invite).first<{id:string,name:string,drawn:number,organizer_hash:string}>();
+      if(!group) return json({error:"모임을 찾을 수 없습니다."},404);
+      if(await hash(organizer)!==group.organizer_hash) return json({error:"모임 관리자 코드가 올바르지 않습니다."},403);
+      if(!group.drawn) return json({error:"아직 추첨 전입니다."},400);
+      const {results}=await env.DB.prepare("SELECT giver.name AS giver, receiver.name AS receiver FROM anon_assignments a JOIN anon_participants giver ON giver.id=a.giver_id JOIN anon_participants receiver ON receiver.id=a.receiver_id WHERE a.group_id=? ORDER BY giver.name COLLATE NOCASE").bind(group.id).all<{giver:string,receiver:string}>();
+      return json({name:group.name,results});
+    }
     if(path==="/api/draw") {
       const data=await body(req);
       if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password)) return json({error:"관리자 인증이 필요합니다."},403);
