@@ -63,7 +63,7 @@ export default {
     if(path==="/api/participants" && method==="POST") {
       const data=await body(req);
       if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password)) return json({error:"관리자 인증이 필요합니다."},403);
-      const invite=typeof data.invite_code==="string"?data.invite_code.trim().toUpperCase():"";
+      const invite=typeof data.invite_code==="string"?normalizeInviteCode(data.invite_code):"";
       const organizer=typeof data.organizer_code==="string"?data.organizer_code.trim().toUpperCase():"";
       const group=await env.DB.prepare("SELECT id,name,drawn,organizer_hash FROM anon_groups WHERE invite_code=?").bind(invite).first<{id:string,name:string,drawn:number,organizer_hash:string}>();
       if(!group) return json({error:"모임을 찾을 수 없습니다. 초대 코드를 확인해 주세요."},404);
@@ -74,7 +74,7 @@ export default {
     if(path==="/api/draw-results" && method==="POST") {
       const data=await body(req);
       if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password)) return json({error:"관리자 인증이 필요합니다."},403);
-      const invite=typeof data.invite_code==="string"?data.invite_code.trim().toUpperCase():"", organizer=typeof data.organizer_code==="string"?data.organizer_code.trim().toUpperCase():"";
+      const invite=typeof data.invite_code==="string"?normalizeInviteCode(data.invite_code):"", organizer=typeof data.organizer_code==="string"?data.organizer_code.trim().toUpperCase():"";
       const group=await env.DB.prepare("SELECT id,name,drawn,organizer_hash FROM anon_groups WHERE invite_code=?").bind(invite).first<{id:string,name:string,drawn:number,organizer_hash:string}>();
       if(!group) return json({error:"모임을 찾을 수 없습니다."},404);
       if(await hash(organizer)!==group.organizer_hash) return json({error:"모임 관리자 코드가 올바르지 않습니다."},403);
@@ -85,7 +85,7 @@ export default {
     if(path==="/api/draw") {
       const data=await body(req);
       if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password)) return json({error:"관리자 인증이 필요합니다."},403);
-      const invite=typeof data.invite_code==="string"?data.invite_code.trim().toUpperCase():"", organizer=typeof data.organizer_code==="string"?data.organizer_code.trim().toUpperCase():"";
+      const invite=typeof data.invite_code==="string"?normalizeInviteCode(data.invite_code):"", organizer=typeof data.organizer_code==="string"?data.organizer_code.trim().toUpperCase():"";
       const group=await env.DB.prepare("SELECT id,drawn,organizer_hash FROM anon_groups WHERE invite_code=?").bind(invite).first<{id:string,drawn:number,organizer_hash:string}>();
       if(!group) return json({error:"모임을 찾을 수 없습니다."},404);
       if(await hash(organizer)!==group.organizer_hash) return json({error:"모임 관리자 코드가 올바르지 않습니다."},403);
@@ -102,7 +102,7 @@ export default {
       return json({ok:true,message:"추첨이 완료되었습니다."});
     }
     if(path==="/api/result") {
-      const data=await body(req), invite=typeof data.invite_code==="string"?data.invite_code.trim().toUpperCase():"", personal=typeof data.personal_code==="string"?data.personal_code.trim().toUpperCase():"";
+      const data=await body(req), invite=typeof data.invite_code==="string"?normalizeInviteCode(data.invite_code):"", personal=typeof data.personal_code==="string"?data.personal_code.trim().toUpperCase():"";
       const group=await env.DB.prepare("SELECT id,drawn FROM anon_groups WHERE invite_code=?").bind(invite).first<{id:string,drawn:number}>();
       if(!group) return json({error:"모임을 찾을 수 없습니다."},404);
       if(!group.drawn) return json({error:"아직 추첨 전입니다."},400);
