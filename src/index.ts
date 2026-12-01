@@ -112,6 +112,12 @@ export default {
       if(!result) return json({error:"결과를 찾을 수 없습니다."},404);
       return json(result);
     }
+    if(path==="/api/groups/history" && method==="POST") {
+      const data=await body(req);
+      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password)) return json({error:"관리자 인증이 필요합니다."},403);
+      const {results}=await env.DB.prepare("SELECT g.id,g.name,g.invite_code,g.drawn,g.created_at,(SELECT COUNT(*) FROM anon_participants p WHERE p.group_id=g.id) AS participant_count,(SELECT COUNT(*) FROM anon_assignments a WHERE a.group_id=g.id) AS assignment_count FROM anon_groups g ORDER BY g.created_at DESC,g.rowid DESC").all<{id:string,name:string,invite_code:string,drawn:number,created_at:string,participant_count:number,assignment_count:number}>();
+      return json({groups:results.map(g=>({...g,invite_code:formatInviteCode(g.invite_code),drawn:!!g.drawn}))});
+    }
     if(path==="/api/status" && method==="GET") {
       const invite=normalizeInviteCode(url.searchParams.get("invite_code")||"");
       const group=await env.DB.prepare("SELECT id,name,drawn,(SELECT COUNT(*) FROM anon_participants p WHERE p.group_id=anon_groups.id) AS participant_count FROM anon_groups WHERE invite_code=?").bind(invite).first();
