@@ -3,14 +3,10 @@ const json = (data: unknown, status = 200) => new Response(JSON.stringify(data),
 const randomId = () => crypto.randomUUID();
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
 async function hash(value:string) { return hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value))); }
-const ADMIN_SALT=Uint8Array.from(atob("ukTi/bFtuqJWYa3eEROMgg=="),c=>c.charCodeAt(0));
-const ADMIN_HASH=Uint8Array.from(atob("eNqoirKyDLuWZoZEhq2bgiP94zi0hrrn2sw3gqTpW+U="),c=>c.charCodeAt(0));
+const ADMIN_HASH="80136982136ed35b34e8c85738b5dc6adadcbc337d8de068d261aae10a60bcb7";
 async function verifyAdminPassword(value:string) {
- const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(value),"PBKDF2",false,["deriveBits"]);
- const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:ADMIN_SALT,iterations:310000,hash:"SHA-256"},key,256);
- const candidate=new Uint8Array(bits);
- let diff=0; for(let i=0;i<candidate.length;i++) diff|=candidate[i]^ADMIN_HASH[i];
- return diff===0;
+ const candidate=hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));
+ return candidate===ADMIN_HASH;
 }
 function makeCode(bytes=18) { const a=crypto.getRandomValues(new Uint8Array(bytes)); return [...a].map(x=>x.toString(16).padStart(2,"0")).join("").toUpperCase(); }
 function cleanName(value:unknown) { return typeof value==="string" ? value.trim().replace(/\s+/g," ") : ""; }
