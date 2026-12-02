@@ -116,7 +116,7 @@ export default {
       const data=await body(req);
       if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password)) return json({error:"관리자 인증이 필요합니다."},403);
       const invite=typeof data.invite_code==="string"?normalizeInviteCode(data.invite_code):"";
-      if(!/^[A-HJ-NP-Z2-9]{6}$/.test(invite)) return json({error:"삭제할 모임의 참가 코드를 확인해 주세요."},400);
+      if(!/^(?:[A-HJ-NP-Z2-9]{6}|[A-F0-9]{16})$/.test(invite)) return json({error:"삭제할 모임의 참가 코드를 확인해 주세요.",error_code:"INVALID_INVITE_CODE"},400);
       const group=await env.DB.prepare("SELECT id,name FROM anon_groups WHERE invite_code=?").bind(invite).first<{id:string,name:string}>();
       if(!group) return json({error:"삭제할 모임을 찾을 수 없습니다."},404);
       await env.DB.batch([
