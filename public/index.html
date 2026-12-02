@@ -82,12 +82,12 @@ async function loadGroupHistory(){
  try{
   const d=await api('/groups/history',{admin_password:adminPassword});
   if(!d.groups.length){box.innerHTML='<p class="muted">아직 생성된 모임이 없습니다.</p>';return}
-  const rows=d.groups.map(g=>'<tr><td style="padding:11px 8px;border-bottom:1px solid var(--line)"><strong>'+esc(g.name)+'</strong><div class="muted">'+esc(g.created_at)+'</div></td><td style="padding:11px 8px;border-bottom:1px solid var(--line);font-family:ui-monospace,monospace">'+esc(g.invite_code)+'</td><td style="padding:11px 8px;border-bottom:1px solid var(--line)">'+g.participant_count+'명</td><td style="padding:11px 8px;border-bottom:1px solid var(--line)">'+(g.drawn?'추첨 완료':'추첨 전')+'</td><td style="padding:11px 8px;border-bottom:1px solid var(--line)"><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" onclick="selectHistoryGroup(\\''+esc(g.invite_code)+'\\')">코드 선택</button><button class="btn" style="color:var(--red)" onclick="deleteHistoryGroup(\\''+esc(g.invite_code)+'\\',\\''+esc(g.name)+'\\')">삭제</button></div></td></tr>').join('');
+  const rows=d.groups.map(g=>'<tr><td style="padding:11px 8px;border-bottom:1px solid var(--line)"><strong>'+esc(g.name)+'</strong><div class="muted">'+esc(g.created_at)+'</div></td><td style="padding:11px 8px;border-bottom:1px solid var(--line);font-family:ui-monospace,monospace">'+esc(g.invite_code)+'</td><td style="padding:11px 8px;border-bottom:1px solid var(--line)">'+g.participant_count+'명</td><td style="padding:11px 8px;border-bottom:1px solid var(--line)">'+(g.drawn?'추첨 완료':'추첨 전')+'</td><td style="padding:11px 8px;border-bottom:1px solid var(--line)"><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" onclick="selectHistoryGroup(\\''+esc(g.invite_code)+'\\')">코드 선택</button><button class="btn" style="color:var(--red)" onclick="deleteHistoryGroup(\\''+esc(g.invite_code)+'\\')">삭제</button></div></td></tr>').join('');
   box.innerHTML='<div class="success"><strong>전체 '+d.groups.length+'개 모임</strong><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;text-align:left;font-size:13px;margin-top:10px"><thead><tr><th style="padding:8px">모임 / 생성일</th><th style="padding:8px">초대 코드</th><th style="padding:8px">참가자</th><th style="padding:8px">상태</th><th style="padding:8px">관리</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
  }catch(e){box.innerHTML='<p class="error">'+esc(e.message)+'</p>'}
 }
-async function deleteHistoryGroup(code,name){
- if(!confirm('"'+name+'" 모임과 참가자 명단 및 추첨 결과를 모두 삭제합니다. 삭제 후 복구할 수 없습니다. 계속하시겠습니까?'))return;
+async function deleteHistoryGroup(code){
+ if(!confirm('참가 코드 '+code+'에 해당하는 모임과 참가자 명단 및 추첨 결과를 모두 삭제합니다. 삭제 후 복구할 수 없습니다. 계속하시겠습니까?'))return;
  const box=$('historyMsg');
  try{
   await api('/groups/delete',{invite_code:code,admin_password:adminPassword});
