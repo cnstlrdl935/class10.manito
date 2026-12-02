@@ -14,6 +14,27 @@ function normalizeInviteCode(value:string) { return value.trim().toUpperCase().r
 function formatInviteCode(value:string) { return value.length===6 ? value.slice(0,3)+"-"+value.slice(3) : value; }
 function cleanName(value:unknown) { return typeof value==="string" ? value.trim().replace(/\s+/g," ") : ""; }
 async function body(req:Request) { try { return await req.json() as Record<string,unknown>; } catch { return {}; } }
+function shuffled<T>(items:T[]) {
+ const out=[...items];
+ for(let i=out.length-1;i>0;i--){const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1);[out[i],out[j]]=[out[j],out[i]];}
+ return out;
+}
+function completeMatching(givers:string[],receivers:string[]) {
+ const receiverToGiver=new Map<string,string>();
+ function assign(giver:string,seen:Set<string>):boolean {
+  for(const receiver of shuffled(receivers)) {
+   if(receiver===giver || seen.has(receiver)) continue;
+   seen.add(receiver);
+   const previous=receiverToGiver.get(receiver);
+   if(!previous || assign(previous,seen)){receiverToGiver.set(receiver,giver);return true;}
+  }
+  return false;
+ }
+ for(const giver of shuffled(givers)) if(!assign(giver,new Set())) return null;
+ const giverToReceiver=new Map<string,string>();
+ for(const [receiver,giver] of receiverToGiver) giverToReceiver.set(giver,receiver);
+ return giverToReceiver;
+}
 async function randomIndex(max:number) {
   const limit = Math.floor(0x100000000/max)*max;
   let x:number;
@@ -81,6 +102,43 @@ export default {
       if(!group.drawn) return json({error:"아직 추첨 전입니다."},400);
       const {results}=await env.DB.prepare("SELECT giver.name AS giver, receiver.name AS receiver FROM anon_assignments a JOIN anon_participants giver ON giver.id=a.giver_id JOIN anon_participants receiver ON receiver.id=a.receiver_id WHERE a.group_id=? ORDER BY giver.name COLLATE NOCASE").bind(group.id).all<{giver:string,receiver:string}>();
       return json({name:group.name,results});
+    }
+    if(path==="/api/draw-custom" && method==="POST") {
+      const data=await body(req);
+      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password)) return json({error:"관리자 인증이 필요합니다."},403);
+      const invite=typeof data.invite_code==="string"?normalizeInviteCode(data.invite_code):"", organizer=typeof data.organizer_code==="string"?data.organizer_code.trim().toUpperCase():"";
+      const group=await env.DB.prepare("SELECT id,drawn,organizer_hash FROM anon_groups WHERE invite_code=?").bind(invite).first<{id:string,drawn:number,organizer_hash:string}>();
+      if(!group) return json({error:"모임을 찾을 수 없습니다."},404);
+      if(await hash(organizer)!==group.organizer_hash) return json({error:"모임 관리자 코드가 올바르지 않습니다."},403);
+      if(group.drawn) return json({error:"이미 추첨이 완료되었습니다."},409);
+      const {results:participants}=await env.DB.prepare("SELECT id FROM anon_participants WHERE group_id=? ORDER BY created_at,id").bind(group.id).all<{id:string}>();
+      if(participants.length<2) return json({error:"두 명 이상 참가해야 추첨할 수 있습니다."},400);
+      const participantIds=new Set(participants.map(p=>p.id));
+      const rawPairs=Array.isArray(data.fixed_pairs)?data.fixed_pairs:[];
+      if(rawPairs.length>participants.length) return json({error:"직접 지정한 짝이 참가자 수보다 많습니다."},400);
+      const fixedGivers=new Set<string>(),fixedReceivers=new Set<string>();
+      const fixed:{giver:string,receiver:string}[]=[];
+      for(const raw of rawPairs) {
+        if(!raw || typeof raw!=="object") return json({error:"직접 지정한 짝의 형식이 올바르지 않습니다."},400);
+        const pair=raw as Record<string,unknown>,giver=typeof pair.giver_id==="string"?pair.giver_id:"",receiver=typeof pair.receiver_id==="string"?pair.receiver_id:"";
+        if(!participantIds.has(giver)||!participantIds.has(receiver)) return json({error:"참가자 목록에 없는 사람이 지정되었습니다."},400);
+        if(giver===receiver) return json({error:"자기 자신을 마니또로 지정할 수 없습니다."},400);
+        if(fixedGivers.has(giver)) return json({error:"보내는 사람은 한 번만 지정할 수 있습니다."},400);
+        if(fixedReceivers.has(receiver)) return json({error:"받는 사람은 한 번만 지정할 수 있습니다."},400);
+        fixedGivers.add(giver);fixedReceivers.add(receiver);fixed.push({giver,receiver});
+      }
+      const remainingGivers=[...participantIds].filter(id=>!fixedGivers.has(id));
+      const remainingReceivers=[...participantIds].filter(id=>!fixedReceivers.has(id));
+      const completed=completeMatching(remainingGivers,remainingReceivers);
+      if(!completed) return json({error:"지정한 짝과 함께 자기 자신 배정 없이 나머지 참가자를 배정할 수 없습니다. 직접 지정한 짝을 변경해 주세요."},400);
+      const pairs=[...fixed,...[...completed].map(([giver,receiver])=>({giver,receiver}))];
+      if(pairs.length!==participants.length) return json({error:"모든 참가자의 배정을 완성하지 못했습니다."},400);
+      const statements=[
+        ...pairs.map(pair=>env.DB.prepare("INSERT INTO anon_assignments(group_id,giver_id,receiver_id) VALUES(?,?,?)").bind(group.id,pair.giver,pair.receiver)),
+        env.DB.prepare("UPDATE anon_groups SET drawn=1 WHERE id=? AND drawn=0").bind(group.id)
+      ];
+      try { await env.DB.batch(statements); } catch { return json({error:"추첨 처리에 실패했습니다. 새로고침한 뒤 상태를 확인해 주세요."},409); }
+      return json({ok:true,message:"직접 지정한 짝을 반영해 나머지 참가자 자동 추첨까지 완료했습니다.",fixed_count:fixed.length,automatic_count:remainingGivers.length});
     }
     if(path==="/api/draw") {
       const data=await body(req);
