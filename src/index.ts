@@ -112,6 +112,20 @@ export default {
       if(!result) return json({error:"결과를 찾을 수 없습니다."},404);
       return json(result);
     }
+    if(path==="/api/groups/delete" && method==="POST") {
+      const data=await body(req);
+      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password)) return json({error:"관리자 인증이 필요합니다."},403);
+      const invite=typeof data.invite_code==="string"?normalizeInviteCode(data.invite_code):"";
+      if(!/^[A-HJ-NP-Z2-9]{6}$/.test(invite)) return json({error:"삭제할 모임의 참가 코드를 확인해 주세요."},400);
+      const group=await env.DB.prepare("SELECT id,name FROM anon_groups WHERE invite_code=?").bind(invite).first<{id:string,name:string}>();
+      if(!group) return json({error:"삭제할 모임을 찾을 수 없습니다."},404);
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM anon_assignments WHERE group_id=?").bind(group.id),
+        env.DB.prepare("DELETE FROM anon_participants WHERE group_id=?").bind(group.id),
+        env.DB.prepare("DELETE FROM anon_groups WHERE id=?").bind(group.id)
+      ]);
+      return json({ok:true,name:group.name});
+    }
     if(path==="/api/groups/history" && method==="POST") {
       const data=await body(req);
       if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password)) return json({error:"관리자 인증이 필요합니다."},403);
