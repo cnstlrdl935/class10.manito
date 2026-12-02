@@ -89,8 +89,8 @@ export default {
       const group=await env.DB.prepare("SELECT id,name,drawn,organizer_hash FROM anon_groups WHERE invite_code=?").bind(invite).first<{id:string,name:string,drawn:number,organizer_hash:string}>();
       if(!group) return json({error:"모임을 찾을 수 없습니다. 초대 코드를 확인해 주세요."},404);
       if(await hash(organizer)!==group.organizer_hash) return json({error:"모임 관리자 코드가 올바르지 않습니다."},403);
-      const {results}=await env.DB.prepare("SELECT name FROM anon_participants WHERE group_id=? ORDER BY created_at,id").bind(group.id).all<{name:string}>();
-      return json({name:group.name,drawn:!!group.drawn,participant_count:results.length,participants:results.map(x=>x.name)});
+      const {results}=await env.DB.prepare("SELECT id,name FROM anon_participants WHERE group_id=? ORDER BY created_at,id").bind(group.id).all<{id:string,name:string}>();
+      return json({name:group.name,drawn:!!group.drawn,participant_count:results.length,participants:results.map(x=>x.name),participant_options:results});
     }
     if(path==="/api/draw-results" && method==="POST") {
       const data=await body(req);
