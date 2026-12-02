@@ -69,7 +69,7 @@ try{const savedInvite=localStorage.getItem('manitoInviteCode')||'';if(savedInvit
 function showScreen(n){if(n===2&&!adminPassword){$('adminGate').classList.remove('hidden');$('adminPassword').focus();return}const p=n===1;$('participantScreen').classList.toggle('hidden',!p);$('adminScreen').classList.toggle('hidden',p);$('participantNav').classList.toggle('active',p);$('adminNav').classList.toggle('active',!p);$('heroTitle').innerHTML=p?'마니또에<br>참여하세요.':'마니또 모임을<br>관리하세요.';$('heroDescription').textContent=p?'초대 코드로 참가하고, 추첨이 끝나면 나의 마니또를 확인하세요.':'새 모임을 만들고 참가자들이 모이면 추첨하세요.';window.scrollTo(0,0)}
 function closeAdminGate(){$('adminGate').classList.add('hidden');$('adminPassword').value='';$('gateMsg').textContent=''}
 async function unlockAdmin(){const candidate=$('adminPassword').value;const msg=$('gateMsg');msg.textContent='';try{await api('/admin/verify',{password:candidate});adminPassword=candidate;$('adminGate').classList.add('hidden');$('adminPassword').value='';showScreen(2)}catch(e){msg.innerHTML='<p class="error">'+esc(e.message)+'</p>'}}
-async function api(path,data){const r=await fetch('/api'+path,{method:data?'POST':'GET',headers:data?{'content-type':'application/json'}:{},body:data?JSON.stringify(data):undefined,cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'요청에 실패했습니다.');return d}
+async function api(path,data){const r=await fetch('/api'+path,{method:data?'POST':'GET',headers:data?{'content-type':'application/json'}:{},body:data?JSON.stringify(data):undefined,cache:'no-store'});const d=await r.json();if(!r.ok){const e=new Error(d.error||'요청에 실패했습니다.');e.code=d.error_code||String(r.status);throw e}return d}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function codeCard(label,code,extra){return `<div class="success"><strong>${esc(label)}</strong><div class="code">${esc(code)}</div><button class="btn" onclick="copyCode('${esc(code)}')">코드 복사</button>${extra}</div>`}
 async function copyCode(v){try{await navigator.clipboard.writeText(v);alert('코드를 복사했습니다.')}catch{alert('코드를 직접 선택해 복사해 주세요.\n'+v)}}
@@ -98,7 +98,7 @@ async function deleteHistoryGroup(code){
    $('adminInviteCode').value='';$('adminOrganizerCode').value='';
    $('participantsMsg').textContent='';$('drawMsg').textContent='';$('drawResultsMsg').textContent='';
   }
- }catch(e){box.insertAdjacentHTML('afterbegin','<p class="error">'+esc(e.message)+'</p>')}
+ }catch(e){box.insertAdjacentHTML('afterbegin','<p class="error">'+esc(e.message)+' <span class="muted">(오류 코드: '+esc(e.code||'UNKNOWN')+')</span></p>')}
 }
 function selectHistoryGroup(code){$('adminInviteCode').value=code;$('adminOrganizerCode').focus();$('historyMsg').insertAdjacentHTML('afterbegin','<p class="muted">선택한 모임의 초대 코드를 입력란에 넣었습니다. 해당 모임의 관리자 코드를 입력하면 명단과 추첨 결과를 조회할 수 있습니다.</p>')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('inviteFullscreen').classList.contains('hidden'))closeInviteFullscreen()});
