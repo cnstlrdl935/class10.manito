@@ -140,6 +140,24 @@ export default {
       try { await env.DB.batch(statements); } catch { return json({error:"추첨 처리에 실패했습니다. 새로고침한 뒤 상태를 확인해 주세요."},409); }
       return json({ok:true,message:"직접 지정한 짝을 반영해 나머지 참가자 자동 추첨까지 완료했습니다.",fixed_count:fixed.length,automatic_count:remainingGivers.length});
     }
+    if(path==="/api/draw-cancel" && method==="POST") {
+      const data=await body(req);
+      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password)) return json({error:"관리자 인증이 필요합니다."},403);
+      const invite=typeof data.invite_code==="string"?normalizeInviteCode(data.invite_code):"", organizer=typeof data.organizer_code==="string"?data.organizer_code.trim().toUpperCase():"";
+      const group=await env.DB.prepare("SELECT id,drawn,organizer_hash FROM anon_groups WHERE invite_code=?").bind(invite).first<{id:string,drawn:number,organizer_hash:string}>();
+      if(!group) return json({error:"모임을 찾을 수 없습니다."},404);
+      if(await hash(organizer)!==group.organizer_hash) return json({error:"모임 관리자 코드가 올바르지 않습니다."},403);
+      if(!group.drawn) return json({error:"아직 취소할 추첨 결과가 없습니다."},409);
+      try {
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM anon_assignments WHERE group_id=?").bind(group.id),
+          env.DB.prepare("UPDATE anon_groups SET drawn=0 WHERE id=? AND drawn=1").bind(group.id)
+        ]);
+      } catch {
+        return json({error:"추첨 취소에 실패했습니다. 새로고침한 뒤 상태를 확인해 주세요."},409);
+      }
+      return json({ok:true,message:"추첨이 취소되었습니다. 참가자 명단과 개인 코드는 유지되며, 다시 추첨할 수 있습니다."});
+    }
     if(path==="/api/draw") {
       const data=await body(req);
       if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password)) return json({error:"관리자 인증이 필요합니다."},403);
