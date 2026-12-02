@@ -93,12 +93,12 @@ async function deleteHistoryGroup(code){
  try{
   await api('/groups/delete',{invite_code:code,admin_password:adminPassword});
   await loadGroupHistory();
-  setTimedMessage(box,'<p class="success">모임이 삭제되었습니다.</p>');
+  addTimedNotice(box,'<p class="success">모임이 삭제되었습니다.</p>');
   if($('adminInviteCode').value.trim().toUpperCase().replace(/-/g,'')===code.replace(/-/g,'')){
    $('adminInviteCode').value='';$('adminOrganizerCode').value='';
    $('participantsMsg').textContent='';$('drawMsg').textContent='';$('drawResultsMsg').textContent='';
   }
- }catch(e){setTimedMessage(box,'<p class="error">'+esc(e.message)+' <span class="muted">(오류 코드: '+esc(e.code||'UNKNOWN')+')</span></p>')}
+ }catch(e){addTimedNotice(box,'<p class="error">'+esc(e.message)+' <span class="muted">(오류 코드: '+esc(e.code||'UNKNOWN')+')</span></p>')}
 }
 function selectHistoryGroup(code){$('adminInviteCode').value=code;$('adminOrganizerCode').focus();$('historyMsg').insertAdjacentHTML('afterbegin','<p class="muted">선택한 모임의 초대 코드를 입력란에 넣었습니다. 해당 모임의 관리자 코드를 입력하면 명단과 추첨 결과를 조회할 수 있습니다.</p>')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('inviteFullscreen').classList.contains('hidden'))closeInviteFullscreen()});
@@ -110,6 +110,7 @@ function toggleAdminPanel(panelId,buttonId,loader){
  button.setAttribute('aria-expanded',opening?'true':'false');
  if(opening)loader();
 }
+function addTimedNotice(box,html){const notice=document.createElement('div');notice.innerHTML=html;box.prepend(notice);setTimeout(()=>notice.remove(),10000)}
 function setTimedMessage(box,html){
  box.innerHTML=html;
  clearTimeout(adminPanelTimers[box.id]);
