@@ -69,6 +69,56 @@ body{background:var(--bg)}
 .footer{margin-top:24px;color:#a0a196;letter-spacing:.08em}
 .gate-card{border-radius:14px;box-shadow:0 12px 40px #20243a20}
 @media(max-width:640px){.topbar{margin-bottom:32px}.panel{padding:18px}}
+
+/* Flat tool-directory layout inspired by hi098123 Tools */
+body{background:var(--bg)}
+.wrap{width:min(100% - 40px,960px);max-width:960px;padding:22px 0 56px}
+.topbar{padding:0 0 16px;margin-bottom:34px;border-bottom:1px solid var(--line)}
+.brand{gap:8px;color:var(--ink);font-size:15px;letter-spacing:.015em}
+.brand-mark{display:none}
+.screen-nav{gap:4px}
+.nav-btn{background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 13px;color:var(--muted)}
+.nav-btn.active{background:transparent;border-bottom-color:var(--ink);color:var(--ink)}
+.hero{max-width:none;text-align:left;margin:0 0 30px;padding:0 0 22px;border-bottom:1px solid var(--line)}
+.hero h1{font-size:clamp(28px,5vw,38px);line-height:1.25;letter-spacing:-.035em;font-weight:750}
+.screen-title{text-align:left;margin:0 0 8px}
+.screen-title h2{font-size:21px;font-weight:750;margin:0}
+.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 34px}
+.admin-layout{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 34px}
+.panel{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:22px 0}
+.panel-head{margin:0 0 12px}
+.panel-icon{display:none}
+.panel h2{font-size:18px;font-weight:750;margin:0}
+.panel .muted{display:block;color:var(--muted)}
+.admin-results{grid-column:1/-1}
+.field{background:transparent;border:0;border-bottom:1px solid #c9a65b;border-radius:0;padding:0 3px;margin:12px 0;box-shadow:none}
+.field:focus{background:transparent;border-color:var(--ink);box-shadow:0 1px 0 var(--ink)}
+.field-locked{background:transparent;color:var(--ink)}
+.btn{min-height:38px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink);padding:0 13px}
+.btn:hover{background:#F7D046;color:var(--ink)}
+.primary{width:auto;min-width:116px;background:#F7D046;border-color:#d5a92e;color:#302515;box-shadow:none}
+.primary:hover{background:#eac13b}
+.nav-btn:hover{background:transparent;border-bottom-color:var(--line)}
+.code,.invite-code-display,.result{background:#F7D046;border:0;border-radius:3px;color:#302515}
+.invite-code-display{padding:16px 8px}
+.notice{display:none}
+#specialFeatures{background:transparent!important;border:0!important;padding:12px 0!important}
+.gate-card{background:var(--bg);border:1px solid var(--line);border-radius:5px;box-shadow:none}
+.invite-fullscreen{background:var(--bg)}
+.footer{border-top:1px solid var(--line);padding-top:16px;color:var(--muted);letter-spacing:.04em}
+@media(max-width:640px){
+ .wrap{width:min(100% - 28px,560px);padding-top:16px}
+ .topbar{margin-bottom:26px}
+ .cards,.admin-layout{grid-template-columns:1fr;gap:0}
+ .admin-results{grid-column:auto}
+ .panel{padding:18px 0}
+ .hero{margin-bottom:22px}
+ .screen-nav{gap:0}
+ .nav-btn{padding:9px 10px}
+ .btn{min-height:40px}
+ .primary{width:100%}
+}
+
 </style></head><body><main class="wrap"><div class="topbar"><div class="brand"><span class="brand-mark">M</span> CLASS 10 · MANITO</div><div class="screen-nav"><button class="nav-btn active" id="participantNav" onclick="showScreen(1)">참여자</button><button class="nav-btn" id="adminNav" onclick="showScreen(2)">관리자</button></div></div><header class="hero"><h1 id="heroTitle">마니또에<br>참여하세요.</h1></header><section id="participantScreen"><div class="screen-title"><h2>참여하기</h2></div><div class="cards"><section class="panel"><div class="panel-head"><span class="panel-icon">↗</span><div><h2>모임 참가하기</h2></div></div><input id="joinInvite" class="field" maxlength="16" placeholder="초대 코드 (6자리)" autocomplete="off" aria-label="초대 코드 또는 모임 이름"><button id="changeInviteBtn" class="btn hidden" type="button" onclick="changeParticipantGroup()">모임 변경</button><input id="joinName" class="field" maxlength="24" placeholder="내 이름"><button class="btn primary" onclick="joinGroup()">참가 등록</button><div id="joinMsg"></div></section><section class="panel"><div class="panel-head"><span class="panel-icon">◎</span><div><h2>내 마니또 확인</h2></div></div><input id="personalCode" class="field" placeholder="내 개인 코드"><button class="btn primary" onclick="showResult()">결과 확인</button><div id="resultMsg"></div></section></div></section><section id="adminScreen" class="hidden"><div class="screen-title"><h2>관리자 공간</h2></div><div class="admin-layout">
 <section class="panel"><div class="panel-head"><span class="panel-icon">＋</span><div><h2>모임 생성</h2></div></div><input id="newName" class="field" maxlength="40" placeholder="모임 이름"><button class="btn primary" onclick="createGroup()">모임 만들기</button><div id="createMsg"></div></section>
 <section class="panel"><div class="panel-head"><span class="panel-icon">⌑</span><div><h2>모임 코드</h2></div></div><label class="muted" for="adminInviteCode">참가 코드</label><input id="adminInviteCode" class="field" maxlength="16" placeholder="참가 코드"><label class="muted" for="adminOrganizerCode">관리자 코드</label><input id="adminOrganizerCode" class="field" placeholder="관리자 코드"></section>
