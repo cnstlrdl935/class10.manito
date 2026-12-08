@@ -4,7 +4,18 @@ const randomId = () => crypto.randomUUID();
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
 async function hash(value:string) { return hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value))); }
 const ADMIN_HASH="80136982136ed35b34e8c85738b5dc6adadcbc337d8de068d261aae10a60bcb7";
-async function verifyAdminPassword(value:string) {
+async function deriveAdminPassword(value:string,salt:string) {
+ const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(value),"PBKDF2",false,["deriveBits"]);
+ const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:Uint8Array.from(salt.match(/.{2}/g)||[],x=>parseInt(x,16)),iterations:310000,hash:"SHA-256"},key,256);
+ return hex(bits);
+}
+async function verifyAdminPassword(value:string,env:Env) {
+ const stored=await env.DB.prepare("SELECT value FROM app_settings WHERE key='admin_password'").first<{value:string}>();
+ if(stored?.value) {
+  const [salt,digest]=stored.value.split(":");
+  if(!salt||!digest)return false;
+  return await deriveAdminPassword(value,salt)===digest;
+ }
  const candidate=hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));
  return candidate===ADMIN_HASH;
 }
@@ -49,12 +60,25 @@ export default {
    try {
     if(path==="/api/admin/verify" && method==="POST") {
       const data=await body(req), password=typeof data.password==="string"?data.password:"";
-      if(!await verifyAdminPassword(password)) return json({error:"관리자 비밀번호가 올바르지 않습니다."},403);
+      if(!await verifyAdminPassword(password,env)) return json({error:"관리자 비밀번호가 올바르지 않습니다."},403);
       return json({ok:true});
+    }
+    if(path==="/api/admin/password/change" && method==="POST") {
+      const data=await body(req);
+      const current=typeof data.current_password==="string"?data.current_password:"";
+      const next=typeof data.new_password==="string"?data.new_password:"";
+      if(!await verifyAdminPassword(current,env)) return json({error:"현재 관리자 비밀번호가 올바르지 않습니다."},403);
+      if(next.length<8 || next.length>128) return json({error:"새 비밀번호는 8~128자로 입력해 주세요."},400);
+      if(next===current) return json({error:"현재 비밀번호와 다른 비밀번호를 입력해 주세요."},400);
+      const salt=crypto.getRandomValues(new Uint8Array(16));
+      const saltHex=hex(salt.buffer);
+      const digest=await deriveAdminPassword(next,saltHex);
+      await env.DB.prepare("INSERT INTO app_settings(key,value) VALUES('admin_password',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(saltHex+":"+digest).run();
+      return json({ok:true,message:"관리자 비밀번호가 변경되었습니다."});
     }
     if(path==="/api/groups" && method==="POST") {
       const data=await body(req);
-      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password)) return json({error:"관리자 인증이 필요합니다."},403);
+      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password,env)) return json({error:"관리자 인증이 필요합니다."},403);
       const name=cleanName(data.name);
       if(name.length<2 || name.length>40) return json({error:"모임 이름은 2~40자로 입력해 주세요."},400);
       const groupId=randomId(), organizerCode=makeCode(24);
@@ -83,7 +107,7 @@ export default {
     }
     if(path==="/api/participants" && method==="POST") {
       const data=await body(req);
-      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password)) return json({error:"관리자 인증이 필요합니다."},403);
+      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password,env)) return json({error:"관리자 인증이 필요합니다."},403);
       const invite=typeof data.invite_code==="string"?normalizeInviteCode(data.invite_code):"";
       const organizer=typeof data.organizer_code==="string"?data.organizer_code.trim().toUpperCase():"";
       const group=await env.DB.prepare("SELECT id,name,drawn,organizer_hash FROM anon_groups WHERE invite_code=?").bind(invite).first<{id:string,name:string,drawn:number,organizer_hash:string}>();
@@ -94,7 +118,7 @@ export default {
     }
     if(path==="/api/draw-results" && method==="POST") {
       const data=await body(req);
-      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password)) return json({error:"관리자 인증이 필요합니다."},403);
+      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password,env)) return json({error:"관리자 인증이 필요합니다."},403);
       const invite=typeof data.invite_code==="string"?normalizeInviteCode(data.invite_code):"", organizer=typeof data.organizer_code==="string"?data.organizer_code.trim().toUpperCase():"";
       const group=await env.DB.prepare("SELECT id,name,drawn,organizer_hash FROM anon_groups WHERE invite_code=?").bind(invite).first<{id:string,name:string,drawn:number,organizer_hash:string}>();
       if(!group) return json({error:"모임을 찾을 수 없습니다."},404);
@@ -105,7 +129,7 @@ export default {
     }
     if(path==="/api/draw-custom" && method==="POST") {
       const data=await body(req);
-      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password)) return json({error:"관리자 인증이 필요합니다."},403);
+      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password,env)) return json({error:"관리자 인증이 필요합니다."},403);
       const invite=typeof data.invite_code==="string"?normalizeInviteCode(data.invite_code):"", organizer=typeof data.organizer_code==="string"?data.organizer_code.trim().toUpperCase():"";
       const group=await env.DB.prepare("SELECT id,drawn,organizer_hash FROM anon_groups WHERE invite_code=?").bind(invite).first<{id:string,drawn:number,organizer_hash:string}>();
       if(!group) return json({error:"모임을 찾을 수 없습니다."},404);
@@ -142,7 +166,7 @@ export default {
     }
     if(path==="/api/draw-cancel" && method==="POST") {
       const data=await body(req);
-      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password)) return json({error:"관리자 인증이 필요합니다."},403);
+      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password,env)) return json({error:"관리자 인증이 필요합니다."},403);
       const invite=typeof data.invite_code==="string"?normalizeInviteCode(data.invite_code):"", organizer=typeof data.organizer_code==="string"?data.organizer_code.trim().toUpperCase():"";
       const group=await env.DB.prepare("SELECT id,drawn,organizer_hash FROM anon_groups WHERE invite_code=?").bind(invite).first<{id:string,drawn:number,organizer_hash:string}>();
       if(!group) return json({error:"모임을 찾을 수 없습니다."},404);
@@ -160,7 +184,7 @@ export default {
     }
     if(path==="/api/draw") {
       const data=await body(req);
-      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password)) return json({error:"관리자 인증이 필요합니다."},403);
+      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password,env)) return json({error:"관리자 인증이 필요합니다."},403);
       const invite=typeof data.invite_code==="string"?normalizeInviteCode(data.invite_code):"", organizer=typeof data.organizer_code==="string"?data.organizer_code.trim().toUpperCase():"";
       const group=await env.DB.prepare("SELECT id,drawn,organizer_hash FROM anon_groups WHERE invite_code=?").bind(invite).first<{id:string,drawn:number,organizer_hash:string}>();
       if(!group) return json({error:"모임을 찾을 수 없습니다."},404);
@@ -190,7 +214,7 @@ export default {
     }
     if(path==="/api/groups/delete" && method==="POST") {
       const data=await body(req);
-      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password)) return json({error:"관리자 인증이 필요합니다."},403);
+      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password,env)) return json({error:"관리자 인증이 필요합니다."},403);
       const invite=typeof data.invite_code==="string"?normalizeInviteCode(data.invite_code):"";
       if(!/^(?:[A-HJ-NP-Z2-9]{6}|[A-F0-9]{16})$/.test(invite)) return json({error:"삭제할 모임의 참가 코드를 확인해 주세요.",error_code:"INVALID_INVITE_CODE"},400);
       const group=await env.DB.prepare("SELECT id,name FROM anon_groups WHERE invite_code=?").bind(invite).first<{id:string,name:string}>();
@@ -204,7 +228,7 @@ export default {
     }
     if(path==="/api/groups/history" && method==="POST") {
       const data=await body(req);
-      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password)) return json({error:"관리자 인증이 필요합니다."},403);
+      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password,env)) return json({error:"관리자 인증이 필요합니다."},403);
       const {results}=await env.DB.prepare("SELECT g.id,g.name,g.invite_code,g.drawn,g.created_at,(SELECT COUNT(*) FROM anon_participants p WHERE p.group_id=g.id) AS participant_count,(SELECT COUNT(*) FROM anon_assignments a WHERE a.group_id=g.id) AS assignment_count FROM anon_groups g ORDER BY g.created_at DESC,g.rowid DESC").all<{id:string,name:string,invite_code:string,drawn:number,created_at:string,participant_count:number,assignment_count:number}>();
       return json({groups:results.map(g=>({...g,invite_code:formatInviteCode(g.invite_code),drawn:!!g.drawn}))});
     }
