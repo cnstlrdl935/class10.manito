@@ -222,14 +222,38 @@ export default {
       if(group.drawn) return json({error:"이미 추첨이 완료되었습니다."},409);
       const {results}=await env.DB.prepare("SELECT id FROM anon_participants WHERE group_id=? ORDER BY created_at,id").bind(group.id).all<{id:string}>();
       if(results.length<2) return json({error:"두 명 이상 참가해야 추첨할 수 있습니다."},400);
-      const givers=results.map(x=>x.id), receivers=[...givers];
-      for(let i=receivers.length-1;i>0;i--){const j=await randomIndex(i);[receivers[i],receivers[j]]=[receivers[j],receivers[i]];}
+      const participantIds=results.map(x=>x.id), participantSet=new Set(participantIds);
+      const saved=await env.DB.prepare("SELECT rules_json FROM custom_draw_rules WHERE group_id=?").bind(group.id).first<{rules_json:string}>();
+      let fixed:{giver:string,receiver:string}[]=[];
+      if(saved?.rules_json) {
+        let raw:unknown;
+        try { raw=JSON.parse(saved.rules_json); } catch { return json({error:"저장된 규칙을 읽을 수 없습니다. 규칙 설정을 다시 저장해 주세요."},409); }
+        if(!Array.isArray(raw)) return json({error:"저장된 규칙 형식이 올바르지 않습니다."},409);
+        const fixedGivers=new Set<string>(),fixedReceivers=new Set<string>();
+        for(const item of raw) {
+          if(!item || typeof item!=="object") return json({error:"저장된 규칙 형식이 올바르지 않습니다."},409);
+          const pair=item as Record<string,unknown>,giver=typeof pair.giver_id==="string"?pair.giver_id:"",receiver=typeof pair.receiver_id==="string"?pair.receiver_id:"";
+          if(!participantSet.has(giver)||!participantSet.has(receiver)||giver===receiver||fixedGivers.has(giver)||fixedReceivers.has(receiver)) return json({error:"저장된 규칙이 현재 참가자 명단과 맞지 않습니다. 규칙 설정을 확인해 주세요."},409);
+          fixedGivers.add(giver);fixedReceivers.add(receiver);fixed.push({giver,receiver});
+        }
+      }
+      let pairs:{giver:string,receiver:string}[];
+      if(fixed.length) {
+        const fixedGivers=new Set(fixed.map(x=>x.giver)),fixedReceivers=new Set(fixed.map(x=>x.receiver));
+        const completed=completeMatching(participantIds.filter(id=>!fixedGivers.has(id)),participantIds.filter(id=>!fixedReceivers.has(id)));
+        if(!completed) return json({error:"저장된 규칙을 반영해 나머지 참가자를 배정할 수 없습니다. 규칙을 변경해 주세요."},400);
+        pairs=[...fixed,...[...completed].map(([giver,receiver])=>({giver,receiver}))];
+      } else {
+        const givers=[...participantIds],receivers=[...participantIds];
+        for(let i=receivers.length-1;i>0;i--){const j=await randomIndex(i);[receivers[i],receivers[j]]=[receivers[j],receivers[i]];}
+        pairs=givers.map((giver,i)=>({giver,receiver:receivers[i]}));
+      }
       const statements=[
-        ...givers.map((giver,i)=>env.DB.prepare("INSERT INTO anon_assignments(group_id,giver_id,receiver_id) VALUES(?,?,?)").bind(group.id,giver,receivers[i])),
+        ...pairs.map(pair=>env.DB.prepare("INSERT INTO anon_assignments(group_id,giver_id,receiver_id) VALUES(?,?,?)").bind(group.id,pair.giver,pair.receiver)),
         env.DB.prepare("UPDATE anon_groups SET drawn=1 WHERE id=? AND drawn=0").bind(group.id)
       ];
       try { await env.DB.batch(statements); } catch { return json({error:"추첨 처리에 실패했습니다. 새로고침한 뒤 상태를 확인해 주세요."},409); }
-      return json({ok:true,message:"추첨이 완료되었습니다."});
+      return json({ok:true,message:fixed.length?("저장된 규칙 "+fixed.length+"개를 반영해 추첨이 완료되었습니다."):"추첨이 완료되었습니다.",fixed_count:fixed.length,automatic_count:participantIds.length-fixed.length});
     }
     if(path==="/api/result") {
       const data=await body(req), invite=typeof data.invite_code==="string"?normalizeInviteCode(data.invite_code):"", personal=typeof data.personal_code==="string"?data.personal_code.trim().toUpperCase():"";
