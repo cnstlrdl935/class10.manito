@@ -116,6 +116,36 @@ export default {
       const {results}=await env.DB.prepare("SELECT id,name FROM anon_participants WHERE group_id=? ORDER BY created_at,id").bind(group.id).all<{id:string,name:string}>();
       return json({name:group.name,drawn:!!group.drawn,participant_count:results.length,participants:results.map(x=>x.name),participant_options:results});
     }
+    if(path==="/api/custom-rules" && method==="POST") {
+      const data=await body(req);
+      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password,env)) return json({error:"관리자 인증이 필요합니다."},403);
+      const invite=typeof data.invite_code==="string"?normalizeInviteCode(data.invite_code):"";
+      const organizer=typeof data.organizer_code==="string"?data.organizer_code.trim().toUpperCase():"";
+      const group=await env.DB.prepare("SELECT id,organizer_hash FROM anon_groups WHERE invite_code=?").bind(invite).first<{id:string,organizer_hash:string}>();
+      if(!group) return json({error:"모임을 찾을 수 없습니다."},404);
+      if(await hash(organizer)!==group.organizer_hash) return json({error:"모임 관리자 코드가 올바르지 않습니다."},403);
+      if(data.action==="load") {
+        const saved=await env.DB.prepare("SELECT rules_json FROM custom_draw_rules WHERE group_id=?").bind(group.id).first<{rules_json:string}>();
+        let rules:unknown[]=[];
+        if(saved?.rules_json) { try { const parsed=JSON.parse(saved.rules_json); if(Array.isArray(parsed)) rules=parsed; } catch {} }
+        return json({rules});
+      }
+      if(data.action==="save") {
+        if(!Array.isArray(data.rules) || data.rules.length>200) return json({error:"저장할 규칙 형식이 올바르지 않습니다."},400);
+        const {results}=await env.DB.prepare("SELECT id FROM anon_participants WHERE group_id=?").bind(group.id).all<{id:string}>();
+        const allowed=new Set(results.map(p=>p.id)), givers=new Set<string>(), receivers=new Set<string>();
+        const rules:{giver_id:string,receiver_id:string}[]=[];
+        for(const item of data.rules) {
+          if(!item || typeof item!=="object") return json({error:"규칙 형식이 올바르지 않습니다."},400);
+          const pair=item as Record<string,unknown>,giver=typeof pair.giver_id==="string"?pair.giver_id:"",receiver=typeof pair.receiver_id==="string"?pair.receiver_id:"";
+          if(!allowed.has(giver)||!allowed.has(receiver)||giver===receiver||givers.has(giver)||receivers.has(receiver)) return json({error:"참가자 지정이 중복되었거나 올바르지 않습니다."},400);
+          givers.add(giver);receivers.add(receiver);rules.push({giver_id:giver,receiver_id:receiver});
+        }
+        await env.DB.prepare("INSERT INTO custom_draw_rules(group_id,rules_json,updated_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(group_id) DO UPDATE SET rules_json=excluded.rules_json,updated_at=CURRENT_TIMESTAMP").bind(group.id,JSON.stringify(rules)).run();
+        return json({ok:true,message:"규칙이 저장되었습니다.",count:rules.length});
+      }
+      return json({error:"지원하지 않는 규칙 작업입니다."},400);
+    }
     if(path==="/api/draw-results" && method==="POST") {
       const data=await body(req);
       if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password,env)) return json({error:"관리자 인증이 필요합니다."},403);
