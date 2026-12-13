@@ -256,6 +256,7 @@ async function joinGroup(){const box=$('joinMsg');box.textContent='';try{const i
 
 let specialFeaturesUnlocked=false;
 let customParticipants=[];
+let customRulesSavePromise=Promise.resolve();
 function activateSpecialFeatures(){
  if(specialFeaturesUnlocked){specialFeaturesUnlocked=false;$('specialFeatures').classList.add('hidden');$('specialFeaturesToggle').textContent='관리자 특수 기능 활성화';closeOtherAdminPanels('');return}
  $('specialPassword').value='';$('specialGateMsg').textContent='';$('specialGate').classList.remove('hidden');$('specialPassword').focus();
@@ -330,13 +331,17 @@ function selectedCustomPairs(showErrors=true){
 }
 async function saveCustomRules(silent=false){
  const msg=$('customRulesSaveMsg');if(!silent)msg.textContent='';
- try{
-  const rules=selectedCustomPairs(!silent);
-  if(!rules)return;
-  const d=await api('/custom-rules',{action:'save',invite_code:$('adminInviteCode').value,organizer_code:$('adminOrganizerCode').value,admin_password:adminPassword,rules});
-  if(!silent)msg.innerHTML='<p class="success">'+esc(d.message)+' ('+d.count+'개)</p>';
-  else msg.innerHTML='<p class="success">규칙 자동 저장 완료 ('+d.count+'개)</p>';
- }catch(e){if(!silent)msg.innerHTML='<p class="error">'+esc(e.message)+'</p>'}
+ const operation=(async()=>{
+  try{
+   const rules=selectedCustomPairs(!silent);
+   if(!rules)return;
+   const d=await api('/custom-rules',{action:'save',invite_code:$('adminInviteCode').value,organizer_code:$('adminOrganizerCode').value,admin_password:adminPassword,rules});
+   if(!silent)msg.innerHTML='<p class="success">'+esc(d.message)+' ('+d.count+'개)</p>';
+   else msg.innerHTML='<p class="success">규칙 자동 저장 완료 ('+d.count+'개)</p>';
+  }catch(e){if(!silent)msg.innerHTML='<p class="error">'+esc(e.message)+'</p>'}
+ })();
+ if(silent)customRulesSavePromise=operation;
+ await operation;
 }
 function removeCustomPairRow(button){
  button.parentElement.remove();
@@ -380,7 +385,7 @@ function setTimedMessage(box,html){
  adminPanelTimers[box.id]=setTimeout(()=>{if(box.innerHTML===html)box.innerHTML=''},10000);
 }
 async function loadParticipants(){const box=$('participantsMsg');box.textContent='';try{const d=await api('/participants',{invite_code:$('adminInviteCode').value,organizer_code:$('adminOrganizerCode').value,admin_password:adminPassword});const names=d.participants.map((name,i)=>'<li style="padding:9px 0;border-bottom:1px solid var(--line)">'+(i+1)+'. '+esc(name)+'</li>').join('');box.innerHTML='<div class="success"><strong>'+esc(d.name)+'</strong><p>총 '+d.participant_count+'명 참여'+(d.drawn?' · 추첨 완료':' · 추첨 전')+'</p><ol style="padding-left:22px;margin:8px 0">'+(names||'<li>아직 참가자가 없습니다.</li>')+'</ol><button class="btn" onclick="loadParticipants()">새로고침</button></div>'}catch(e){setTimedMessage(box,'<p class="error">'+esc(e.message)+'</p>')}}
-async function draw(){const box=$('drawMsg');box.textContent='';try{if(!confirm('추첨을 진행할까요?'))return;const d=await api('/draw',{invite_code:$('adminInviteCode').value,organizer_code:$('adminOrganizerCode').value,admin_password:adminPassword});window.currentDrawResults=null;$('drawResultsMsg').textContent='';setTimedMessage(box,'<p class="success">'+esc(d.message)+'</p>')}catch(e){setTimedMessage(box,'<p class="error">'+esc(e.message)+'</p>')}}
+async function draw(){const box=$('drawMsg');box.textContent='';try{if(!confirm('추첨을 진행할까요?'))return;await customRulesSavePromise;const d=await api('/draw',{invite_code:$('adminInviteCode').value,organizer_code:$('adminOrganizerCode').value,admin_password:adminPassword});window.currentDrawResults=null;$('drawResultsMsg').textContent='';setTimedMessage(box,'<p class="success">'+esc(d.message)+'</p>')}catch(e){setTimedMessage(box,'<p class="error">'+esc(e.message)+'</p>')}}
 async function cancelDraw(){const box=$('drawMsg');box.textContent='';if(!confirm('이 모임의 추첨 결과를 취소하시겠습니까? 배정 결과만 삭제되며 참가자 명단과 개인 코드는 유지됩니다. 취소 후 다시 추첨할 수 있습니다.'))return;try{const d=await api('/draw-cancel',{invite_code:$('adminInviteCode').value,organizer_code:$('adminOrganizerCode').value,admin_password:adminPassword});window.currentDrawResults=null;$('drawResultsMsg').textContent='';setTimedMessage(box,'<p class="success">'+esc(d.message)+'</p>')}catch(e){setTimedMessage(box,'<p class="error">'+esc(e.message)+'</p>')}}
 function downloadTextFile(filename,content,type){const blob=new Blob([String.fromCharCode(0xFEFF),content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url)}
 function csvCell(value){return '"'+String(value).replace(/"/g,'""')+'"'}
