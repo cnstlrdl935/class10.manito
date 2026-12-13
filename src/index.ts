@@ -266,6 +266,17 @@ export default {
       if(!result) return json({error:"결과를 찾을 수 없습니다."},404);
       return json(result);
     }
+    if(path==="/api/groups/organizer-code/reset" && method==="POST") {
+      const data=await body(req);
+      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password,env)) return json({error:"관리자 인증이 필요합니다."},403);
+      const invite=typeof data.invite_code==="string"?normalizeInviteCode(data.invite_code):"";
+      if(!/^(?:[A-HJ-NP-Z2-9]{6}|[A-F0-9]{16})$/.test(invite)) return json({error:"모임 초대 코드를 확인해 주세요."},400);
+      const group=await env.DB.prepare("SELECT id FROM anon_groups WHERE invite_code=?").bind(invite).first<{id:string}>();
+      if(!group) return json({error:"모임을 찾을 수 없습니다."},404);
+      const organizerCode=makeCode(24);
+      await env.DB.prepare("UPDATE anon_groups SET organizer_hash=? WHERE id=?").bind(await hash(organizerCode),group.id).run();
+      return json({ok:true,organizer_code:organizerCode,message:"새 모임 관리자 코드가 발급되었습니다. 기존 관리자 코드는 더 이상 사용할 수 없습니다."});
+    }
     if(path==="/api/groups/delete" && method==="POST") {
       const data=await body(req);
       if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password,env)) return json({error:"관리자 인증이 필요합니다."},403);
