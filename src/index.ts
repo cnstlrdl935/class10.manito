@@ -142,7 +142,7 @@ export default {
           givers.add(giver);receivers.add(receiver);rules.push({giver_id:giver,receiver_id:receiver});
         }
         await env.DB.prepare("INSERT INTO custom_draw_rules(group_id,rules_json,updated_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(group_id) DO UPDATE SET rules_json=excluded.rules_json,updated_at=CURRENT_TIMESTAMP").bind(group.id,JSON.stringify(rules)).run();
-        return json({ok:true,message:"규칙이 저장되었습니다.",count:rules.length});
+        return json({ok:true});
       }
       return json({error:"지원하지 않는 규칙 작업입니다."},400);
     }
@@ -253,7 +253,7 @@ export default {
         env.DB.prepare("UPDATE anon_groups SET drawn=1 WHERE id=? AND drawn=0").bind(group.id)
       ];
       try { await env.DB.batch(statements); } catch { return json({error:"추첨 처리에 실패했습니다. 새로고침한 뒤 상태를 확인해 주세요."},409); }
-      return json({ok:true,message:fixed.length?("저장된 규칙 "+fixed.length+"개를 반영해 추첨이 완료되었습니다."):"추첨이 완료되었습니다.",fixed_count:fixed.length,automatic_count:participantIds.length-fixed.length});
+      return json({ok:true});
     }
     if(path==="/api/result") {
       const data=await body(req), invite=typeof data.invite_code==="string"?normalizeInviteCode(data.invite_code):"", personal=typeof data.personal_code==="string"?data.personal_code.trim().toUpperCase():"";
