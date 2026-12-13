@@ -239,7 +239,13 @@ export default {
       return json(group);
     }
     return json({error:"요청을 찾을 수 없습니다."},404);
-   } catch (error) { console.error("API 처리 오류:", path, error); return json({error:"서버 처리 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."},500); }
+   } catch (error) {
+     console.error("API 처리 오류:", path, error);
+     const err=error as {code?:unknown,message?:unknown};
+     const errorCode=typeof err?.code==="string" && err.code ? err.code : "INTERNAL_SERVER_ERROR";
+     const errorDetail=typeof err?.message==="string" ? err.message : String(error);
+     return json({error:"서버 처리 중 오류가 발생했습니다.",error_code:errorCode,error_detail:errorDetail},500);
+    }
   }
   return env.ASSETS.fetch(req);
  }
