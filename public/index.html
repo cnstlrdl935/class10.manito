@@ -269,12 +269,13 @@ let customParticipants=[];
 let customRulesSavePromise=Promise.resolve();
 let backgroundTapCount=0,backgroundTapTimer=null;
 document.addEventListener('click',event=>{
- const target=event.target;
  if($('adminScreen').classList.contains('hidden'))return;
- if(!target.matches('body,.wrap,.hero,#adminScreen,.admin-layout'))return;
+ const target=event.target instanceof Element?event.target:null;
+ if(!target)return;
+ if(target.closest('button,a,input,select,textarea,form,[role="dialog"],.admin-gate,.invite-fullscreen'))return;
  backgroundTapCount++;
  clearTimeout(backgroundTapTimer);
- backgroundTapTimer=setTimeout(()=>{backgroundTapCount=0},2500);
+ backgroundTapTimer=setTimeout(()=>{backgroundTapCount=0},3000);
  if(backgroundTapCount>=10){backgroundTapCount=0;clearTimeout(backgroundTapTimer);activateSpecialFeatures();}
 });
 function activateSpecialFeatures(){
@@ -376,7 +377,7 @@ async function runCustomDraw(){
  if(!confirm('직접 지정한 짝을 고정하고 나머지 참가자를 자동으로 추첨합니다. 추첨 후에는 변경할 수 없습니다. 진행할까요?'))return;
  try{
   const d=await api('/draw-custom',{invite_code:$('adminInviteCode').value,organizer_code:$('adminOrganizerCode').value,admin_password:adminPassword,fixed_pairs:fixedPairs});
-  setTimedMessage(box,'<p class="success">'+esc(d.message)+' (직접 지정 '+d.fixed_count+'명 · 자동 배정 '+d.automatic_count+'명)</p>');
+  setTimedMessage(box,'<p class="success">추첨이 완료되었습니다.</p>');
   $('customRules').classList.add('hidden');$('customRulesToggle').setAttribute('aria-expanded','false');
  }catch(e){setTimedMessage(box,'<p class="error">'+esc(e.message)+' <span class="muted">(오류 코드: '+esc(e.code||'UNKNOWN')+')</span></p>')}
 }
