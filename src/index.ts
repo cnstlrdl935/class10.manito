@@ -6,7 +6,7 @@ async function hash(value:string) { return hex(await crypto.subtle.digest("SHA-2
 const ADMIN_HASH="80136982136ed35b34e8c85738b5dc6adadcbc337d8de068d261aae10a60bcb7";
 async function deriveAdminPassword(value:string,salt:string) {
  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(value),"PBKDF2",false,["deriveBits"]);
- const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:Uint8Array.from(salt.match(/.{2}/g)||[],x=>parseInt(x,16)),iterations:310000,hash:"SHA-256"},key,256);
+ const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:Uint8Array.from(salt.match(/.{2}/g)||[],x=>parseInt(x,16)),iterations:100000,hash:"SHA-256"},key,256);
  return hex(bits);
 }
 async function verifyAdminPassword(value:string,env:Env) {
