@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS custom_draw_rules (
+  group_id TEXT PRIMARY KEY,
+  rules_json TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (group_id) REFERENCES anon_groups(id) ON DELETE CASCADE
+);
