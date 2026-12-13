@@ -311,9 +311,10 @@ function addCustomPairRow(giverId='',receiverId=''){
  const box=$('customPairRows'),row=document.createElement('div');row.className='custom-pair-row';
  const nameFor=id=>(customParticipants.find(p=>p.id===id)||{}).name||'';
  row.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:7px;align-items:center;margin:9px 0';
- row.innerHTML='<input class="field custom-giver" list="customParticipantNames" autocomplete="off" placeholder="보내는 사람 이름" style="margin:0;min-width:0"><span>→</span><input class="field custom-receiver" list="customParticipantNames" autocomplete="off" placeholder="받는 사람 이름" style="margin:0;min-width:0"><button class="btn" type="button" aria-label="짝 삭제" onclick="this.parentElement.remove()">삭제</button>';
+ row.innerHTML='<input class="field custom-giver" list="customParticipantNames" autocomplete="off" placeholder="보내는 사람 이름" style="margin:0;min-width:0"><span>→</span><input class="field custom-receiver" list="customParticipantNames" autocomplete="off" placeholder="받는 사람 이름" style="margin:0;min-width:0"><button class="btn" type="button" aria-label="짝 삭제" onclick="removeCustomPairRow(this)">삭제</button>';
  row.querySelector('.custom-giver').value=nameFor(giverId);
  row.querySelector('.custom-receiver').value=nameFor(receiverId);
+ row.querySelectorAll('input').forEach(input=>input.addEventListener('change',()=>saveCustomRules(true)));
  box.appendChild(row);
 }
 function selectedCustomPairs(showErrors=true){
@@ -327,13 +328,19 @@ function selectedCustomPairs(showErrors=true){
  }
  return pairs;
 }
-async function saveCustomRules(){
- const msg=$('customRulesSaveMsg');msg.textContent='';
+async function saveCustomRules(silent=false){
+ const msg=$('customRulesSaveMsg');if(!silent)msg.textContent='';
  try{
-  const rules=selectedCustomPairs();
+  const rules=selectedCustomPairs(!silent);
+  if(!rules)return;
   const d=await api('/custom-rules',{action:'save',invite_code:$('adminInviteCode').value,organizer_code:$('adminOrganizerCode').value,admin_password:adminPassword,rules});
-  msg.innerHTML='<p class="success">'+esc(d.message)+' ('+d.count+'개)</p>';
- }catch(e){msg.innerHTML='<p class="error">'+esc(e.message)+'</p>'}
+  if(!silent)msg.innerHTML='<p class="success">'+esc(d.message)+' ('+d.count+'개)</p>';
+  else msg.innerHTML='<p class="success">규칙 자동 저장 완료 ('+d.count+'개)</p>';
+ }catch(e){if(!silent)msg.innerHTML='<p class="error">'+esc(e.message)+'</p>'}
+}
+function removeCustomPairRow(button){
+ button.parentElement.remove();
+ saveCustomRules(true);
 }
 async function runCustomDraw(){
  const box=$('customDrawMsg');box.textContent='';
