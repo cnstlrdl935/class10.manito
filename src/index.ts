@@ -116,6 +116,35 @@ export default {
       const {results}=await env.DB.prepare("SELECT id,name FROM anon_participants WHERE group_id=? ORDER BY created_at,id").bind(group.id).all<{id:string,name:string}>();
       return json({name:group.name,drawn:!!group.drawn,participant_count:results.length,participants:results.map(x=>x.name),participant_options:results});
     }
+    if(path==="/api/participants/delete" && method==="POST") {
+      const data=await body(req);
+      if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password,env)) return json({error:"관리자 인증이 필요합니다."},403);
+      const invite=typeof data.invite_code==="string"?normalizeInviteCode(data.invite_code):"";
+      const organizer=typeof data.organizer_code==="string"?data.organizer_code.trim().toUpperCase():"";
+      const participantId=typeof data.participant_id==="string"?data.participant_id.trim():"";
+      if(!participantId || participantId.length>128) return json({error:"삭제할 참가자를 선택해 주세요."},400);
+      const group=await env.DB.prepare("SELECT id,name,drawn,organizer_hash FROM anon_groups WHERE invite_code=?").bind(invite).first<{id:string,name:string,drawn:number,organizer_hash:string}>();
+      if(!group) return json({error:"모임을 찾을 수 없습니다. 초대 코드를 확인해 주세요."},404);
+      if(await hash(organizer)!==group.organizer_hash) return json({error:"모임 관리자 코드가 올바르지 않습니다."},403);
+      if(group.drawn) return json({error:"추첨 완료 후에는 참가자를 삭제할 수 없습니다. 먼저 추첨을 취소해 주세요."},409);
+      const participant=await env.DB.prepare("SELECT id,name FROM anon_participants WHERE id=? AND group_id=?").bind(participantId,group.id).first<{id:string,name:string}>();
+      if(!participant) return json({error:"해당 참가자를 찾을 수 없습니다."},404);
+      await env.DB.prepare("DELETE FROM anon_participants WHERE id=? AND group_id=?").bind(participantId,group.id).run();
+      const saved=await env.DB.prepare("SELECT rules_json FROM custom_draw_rules WHERE group_id=?").bind(group.id).first<{rules_json:string}>();
+      if(saved?.rules_json) {
+        try {
+          const parsed=JSON.parse(saved.rules_json);
+          if(Array.isArray(parsed)) {
+            const remaining=parsed.filter((item)=>item && typeof item==="object" && (item as Record<string,unknown>).giver_id!==participantId && (item as Record<string,unknown>).receiver_id!==participantId);
+            await env.DB.prepare("UPDATE custom_draw_rules SET rules_json=?,updated_at=CURRENT_TIMESTAMP WHERE group_id=?").bind(JSON.stringify(remaining),group.id).run();
+          }
+        } catch {
+          return json({error:"참가자는 삭제했지만 저장된 규칙을 정리하지 못했습니다. 규칙 설정을 확인해 주세요."},500);
+        }
+      }
+      const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM anon_participants WHERE group_id=?").bind(group.id).first<{count:number}>();
+      return json({message:"참가자를 삭제했습니다.",deleted_name:participant.name,participant_count:count?.count||0});
+    }
     if(path==="/api/custom-rules" && method==="POST") {
       const data=await body(req);
       if(typeof data.admin_password!=="string" || !await verifyAdminPassword(data.admin_password,env)) return json({error:"관리자 인증이 필요합니다."},403);
