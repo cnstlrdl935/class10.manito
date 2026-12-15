@@ -360,7 +360,9 @@ async function exportDrawResults(){
    date:"다운로드 시각: "+downloadTime,
    dept:"",
    author:"",
-   sections:[{heading:"추첨 결과",paragraphs:d.results.map((x,i)=>(i+1)+". "+x.giver+" → "+x.receiver)}]
+   twoColumnResults:true,
+   resultLines:d.results.map((x,i)=>(i+1)+". "+x.giver+" → "+x.receiver),
+   sections:[]
   };
   const blob=await window.HwpxGenerator.createGovHwpx(doc,window.HWPX_TEMPLATE_FILES,{sizes:{meta:400,title:900,sec_num:900,sec_title:900,h2:900,body:900,note:900,tbl_hdr:900,tbl_body:900,conclusion:900}});
   const safeName=meetingName.replaceAll("/","_").replaceAll("\\","_").replaceAll(":","_").replaceAll("*","_").replaceAll("?","_").replaceAll('"',"_").replaceAll("<","_").replaceAll(">","_").replaceAll("|","_").trim()||"마니또";
