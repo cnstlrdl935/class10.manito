@@ -1,3 +1,4 @@
+/* Based on hwpx-generator by Shin Sungjin (https://github.com/cdsassj00/hwpx-generator), MIT License. */
 // Auto-generated from python-hwpx base template (with table)
 var HWPX_TEMPLATE_FILES = {
   "mimetype": "YXBwbGljYXRpb24vaHdwK3ppcA==",
