@@ -211,7 +211,7 @@
 
     // Preserve the original full-width title table and its styling.
     addTable(sectionDoc, sec, 1, 1, [[doc.title || '보고서']]);
-    addPara(sectionDoc, sec, '');
+    if (!doc.twoColumnResults) addPara(sectionDoc, sec, '');
 
     if (doc.twoColumnResults) {
       // Start a new section after the title so only the result list uses two columns.
