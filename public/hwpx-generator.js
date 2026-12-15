@@ -1,3 +1,4 @@
+/* Based on hwpx-generator by Shin Sungjin (https://github.com/cdsassj00/hwpx-generator), MIT License. */
 /**
  * HWPX 공공행정문서 생성기 — 브라우저 버전
  * ==========================================
