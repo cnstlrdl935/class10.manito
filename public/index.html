@@ -362,7 +362,7 @@ async function exportDrawResults(){
    author:"",
    sections:d.results.reduce((groups,x,i)=>{if(i%2===0)groups.push({heading:"추첨 결과",paragraphs:[]});groups[groups.length-1].paragraphs.push((i+1)+". "+x.giver+" → "+x.receiver);if(i%2===0&&i+1<d.results.length)groups[groups.length-1].paragraphs.push("────────────────────────");return groups},[])
   };
-  const blob=await window.HwpxGenerator.createGovHwpx(doc,window.HWPX_TEMPLATE_FILES,{sizes:{meta:900,title:900,sec_num:900,sec_title:900,h2:900,body:900,note:900,tbl_hdr:900,tbl_body:900,conclusion:900}});
+  const blob=await window.HwpxGenerator.createGovHwpx(doc,window.HWPX_TEMPLATE_FILES,{sizes:{meta:400,title:900,sec_num:900,sec_title:900,h2:900,body:900,note:900,tbl_hdr:900,tbl_body:900,conclusion:900}});
   const safeName=meetingName.replaceAll("/","_").replaceAll("\\","_").replaceAll(":","_").replaceAll("*","_").replaceAll("?","_").replaceAll('"',"_").replaceAll("<","_").replaceAll(">","_").replaceAll("|","_").trim()||"마니또";
   const url=URL.createObjectURL(blob),link=document.createElement("a");
   link.href=url;link.download=safeName+"_마니또_추첨결과.hwpx";document.body.appendChild(link);link.click();link.remove();
