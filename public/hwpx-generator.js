@@ -190,19 +190,9 @@
     const sectionDoc = parser.parseFromString(baseSection, 'text/xml');
     const sec = sectionDoc.documentElement;
 
-    const colPr = getElementsByTagNS(sec, HP, "colPr")[0];
-    if (colPr) {
-      colPr.setAttribute("colCount", "2");
-      colPr.setAttribute("sameSz", "1");
-      colPr.setAttribute("sameGap", "1600");
-      if (!getElementsByTagNS(colPr, HP, "colLine").length) {
-        const colLine = sectionDoc.createElementNS(HP, "hp:colLine");
-        colLine.setAttribute("type", "SOLID");
-        colLine.setAttribute("width", "0.12 mm");
-        colLine.setAttribute("color", "#808080");
-        colPr.appendChild(colLine);
-      }
-    }
+    // Keep the document header in a single full-width column.
+    const initialColPr = getElementsByTagNS(sec, HP, "colPr")[0];
+    if (initialColPr) initialColPr.setAttribute("colCount", "1");
 
     const allPs = getElementsByTagNS(sec, HP, 'p');
 
@@ -219,15 +209,43 @@
     addPara(sectionDoc, sec, metaParts.join(' | '));
     addPara(sectionDoc, sec, '');
 
-    if (doc.twoColumnResults) {
-      // 다단 문서에서는 전체 폭 표가 단 경계를 침범하므로 제목도 일반 문단으로 배치한다.
-      addPara(sectionDoc, sec, doc.title || '보고서');
-    } else {
-      addTable(sectionDoc, sec, 1, 1, [[doc.title || '보고서']]);
-    }
+    // Preserve the original full-width title table and its styling.
+    addTable(sectionDoc, sec, 1, 1, [[doc.title || '보고서']]);
     addPara(sectionDoc, sec, '');
 
     if (doc.twoColumnResults) {
+      // Start a new section after the title so only the result list uses two columns.
+      const firstRun = getElementsByTagNS(sec, HP, 'run')[0];
+      const sourceCtrl = firstRun && getElementsByTagNS(firstRun, HP, 'ctrl')[0];
+      if (sourceCtrl) {
+        const ctrl = deepClone(sourceCtrl);
+        const colPr = getElementsByTagNS(ctrl, HP, 'colPr')[0];
+        if (colPr) {
+          colPr.setAttribute('colCount', '2');
+          colPr.setAttribute('sameSz', '1');
+          colPr.setAttribute('sameGap', '1600');
+          let colLine = getElementsByTagNS(colPr, HP, 'colLine')[0];
+          if (!colLine) {
+            colLine = sectionDoc.createElementNS(HP, 'hp:colLine');
+            colPr.appendChild(colLine);
+          }
+          colLine.setAttribute('type', 'SOLID');
+          colLine.setAttribute('width', '0.12 mm');
+          colLine.setAttribute('color', '#808080');
+        }
+        const breakP = sectionDoc.createElementNS(HP, 'hp:p');
+        breakP.setAttribute('id', String(Math.floor(Math.random() * 4294967295)));
+        breakP.setAttribute('paraPrIDRef', '0');
+        breakP.setAttribute('styleIDRef', '0');
+        breakP.setAttribute('pageBreak', '0');
+        breakP.setAttribute('columnBreak', '0');
+        breakP.setAttribute('merged', '0');
+        const run = sectionDoc.createElementNS(HP, 'hp:run');
+        run.setAttribute('charPrIDRef', '0');
+        run.appendChild(ctrl);
+        breakP.appendChild(run);
+        sec.appendChild(breakP);
+      }
       for (const line of (doc.resultLines || [])) {
         addPara(sectionDoc, sec, `○ ${line}`);
       }
