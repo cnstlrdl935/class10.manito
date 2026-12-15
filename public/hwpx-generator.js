@@ -190,6 +190,20 @@
     const sectionDoc = parser.parseFromString(baseSection, 'text/xml');
     const sec = sectionDoc.documentElement;
 
+    const colPr = getElementsByTagNS(sec, HP, "colPr")[0];
+    if (colPr) {
+      colPr.setAttribute("colCount", "2");
+      colPr.setAttribute("sameSz", "1");
+      colPr.setAttribute("sameGap", "1600");
+      if (!getElementsByTagNS(colPr, HP, "colLine").length) {
+        const colLine = sectionDoc.createElementNS(HP, "hp:colLine");
+        colLine.setAttribute("type", "SOLID");
+        colLine.setAttribute("width", "0.12 mm");
+        colLine.setAttribute("color", "#808080");
+        colPr.appendChild(colLine);
+      }
+    }
+
     const allPs = getElementsByTagNS(sec, HP, 'p');
 
     for (let i = allPs.length - 1; i >= 1; i--) {
@@ -248,7 +262,7 @@
       }
     }
 
-    for (let sectionIndex=0;sectionIndex<(doc.sections||[]).length;sectionIndex++){if(sectionIndex>0){const pageBreakPara=addPara(sectionDoc,sec,"");pageBreakPara.setAttribute("pageBreak","1");}render(doc.sections[sectionIndex],1);}
+    for (const s of (doc.sections || [])) render(s,1);
 
     (doc.attachments || []).forEach((att, i) => {
       addPara(sectionDoc, sec, `붙임${i + 1}  ${att}`);
