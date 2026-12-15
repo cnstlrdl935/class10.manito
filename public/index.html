@@ -190,7 +190,7 @@ body{color:var(--ink)}
 <section class="panel"><div class="panel-head"><span class="panel-icon">＋</span><div><h2>모임 생성</h2></div></div><input id="newName" class="field" maxlength="40" placeholder="모임 이름"><button class="btn primary" onclick="createGroup()">모임 만들기</button><div id="createMsg"></div></section>
 <section class="panel"><div class="panel-head"><span class="panel-icon">⌑</span><div><h2>모임 코드</h2></div></div><label class="muted" for="adminInviteCode">참가 코드</label><input id="adminInviteCode" class="field" maxlength="16" placeholder="참가 코드"><label class="muted" for="adminOrganizerCode">관리자 코드</label><input id="adminOrganizerCode" class="field" placeholder="관리자 코드"></section>
 <section class="panel admin-results"><div class="panel-head"><span class="panel-icon">☷</span><div><h2>명단 및 결과</h2></div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" style="width:auto" onclick="draw()">자동 추첨하기</button><button class="btn" id="participantsToggle" aria-expanded="false" onclick="toggleAdminPanel('participantsMsg','participantsToggle',loadParticipants)">참가자 명단 확인</button><button class="btn" id="historyToggle" aria-expanded="false" onclick="toggleAdminPanel('historyMsg','historyToggle',loadGroupHistory)">전체 모임 이력</button></div><div id="historyMsg" aria-live="polite" style="display:none"></div><div id="drawMsg" aria-live="polite"></div><div id="participantsMsg" aria-live="polite" style="display:none"></div></section>
-<section class="panel admin-results"><div id="specialFeatures" class="hidden" style="margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#fbfaff"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="drawResultsToggle" aria-expanded="false" onclick="toggleAdminPanel('drawResultsMsg','drawResultsToggle',loadDrawResults)">전체 추첨 결과 확인</button><button class="btn" id="customRulesToggle" aria-expanded="false" onclick="toggleCustomRules()">규칙 설정</button><button class="btn" id="cancelDrawFeature" style="color:var(--red)" onclick="cancelDraw()">추첨 취소</button><button class="btn" id="changePasswordToggle" aria-expanded="false" onclick="togglePasswordChange()">관리자 비밀번호 변경</button></div><div id="passwordChangePanel" class="hidden" style="margin-top:14px"><form onsubmit="event.preventDefault();changeAdminPassword()"><input id="passwordCurrent" class="field" type="password" autocomplete="current-password" placeholder="현재 비밀번호" required><input id="passwordNew" class="field" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="새 비밀번호 (8자 이상)" required><input id="passwordConfirm" class="field" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="새 비밀번호 확인" required><button class="btn primary" type="submit">비밀번호 변경</button></form><div id="passwordChangeMsg" aria-live="polite"></div></div><div id="drawResultsMsg" aria-live="polite" style="display:none"></div><div id="customRules" class="hidden" style="margin-top:14px"><div id="customPairRows"></div><datalist id="customParticipantNames"></datalist><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" onclick="addCustomPairRow()">직접 지정 짝 추가</button><button class="btn" onclick="saveCustomRules()">규칙 저장</button><button class="btn primary" style="width:auto" onclick="runCustomDraw()">직접 지정 + 자동 추첨</button></div><div id="customRulesSaveMsg" aria-live="polite"></div><div id="customDrawMsg" aria-live="polite"></div></div></div></section>
+<section class="panel admin-results"><div id="specialFeatures" class="hidden" style="margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#fbfaff"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="drawResultsToggle" aria-expanded="false" onclick="toggleAdminPanel('drawResultsMsg','drawResultsToggle',loadDrawResults)">전체 추첨 결과 확인</button><button class="btn" id="cancelDrawFeature" style="color:var(--red)" onclick="cancelDraw()">추첨 취소</button><button class="btn" id="changePasswordToggle" aria-expanded="false" onclick="togglePasswordChange()">관리자 비밀번호 변경</button></div><div id="passwordChangePanel" class="hidden" style="margin-top:14px"><form onsubmit="event.preventDefault();changeAdminPassword()"><input id="passwordCurrent" class="field" type="password" autocomplete="current-password" placeholder="현재 비밀번호" required><input id="passwordNew" class="field" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="새 비밀번호 (8자 이상)" required><input id="passwordConfirm" class="field" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="새 비밀번호 확인" required><button class="btn primary" type="submit">비밀번호 변경</button></form><div id="passwordChangeMsg" aria-live="polite"></div></div><div id="drawResultsMsg" aria-live="polite" style="display:none"></div></div></section>
 </div></section><div class="footer">CLASS 10 MANITO</div><div id="inviteFullscreen" class="invite-fullscreen hidden" role="dialog" aria-modal="true" aria-label="초대 코드 전체 화면"><button class="btn invite-fullscreen-close" onclick="closeInviteFullscreen()">닫기</button><div id="inviteFullscreenName" class="invite-fullscreen-name"></div><div id="inviteFullscreenCode" class="invite-fullscreen-code"></div><button class="btn" onclick="copyCode(document.getElementById('inviteFullscreenCode').textContent)">코드 복사</button></div><div id="specialGate" class="admin-gate hidden" role="dialog" aria-modal="true" aria-labelledby="specialGateTitle"><section class="gate-card"><h2 id="specialGateTitle">특수 기능 추가 인증</h2><form onsubmit="event.preventDefault();verifySpecialFeatures()"><input id="specialPassword" class="field" type="password" autocomplete="current-password" placeholder="관리자 비밀번호 재입력" required><button class="btn primary" type="submit">인증하고 활성화</button></form><button class="btn" style="width:100%;margin-top:9px" onclick="closeSpecialGate()">취소</button><div id="specialGateMsg" aria-live="polite"></div></section></div><div id="adminGate" class="admin-gate hidden" role="dialog" aria-modal="true" aria-labelledby="gateTitle"><section class="gate-card"><h2 id="gateTitle">관리자 인증</h2><form onsubmit="event.preventDefault();unlockAdmin()"><input id="adminPassword" class="field" type="password" autocomplete="current-password" placeholder="관리자 비밀번호" required><button class="btn primary" type="submit">확인하고 입장</button></form><button class="btn" style="width:100%;margin-top:9px" onclick="closeAdminGate()">취소</button><div id="gateMsg" aria-live="polite"></div></section></div></main><footer class="site-credit"><img src="/made-by-jeong-jaeho.svg" alt="made by 정재호"></footer><script>
 const $=id=>document.getElementById(id);
 const formatInviteCode=code=>String(code).length===6?String(code).slice(0,3)+'-'+String(code).slice(3):String(code);
@@ -315,86 +315,13 @@ async function verifySpecialFeatures(){
  try{await api('/admin/verify',{password:$('specialPassword').value});specialFeaturesUnlocked=true;closeSpecialGate();$('specialFeatures').classList.remove('hidden');}
  catch(e){msg.innerHTML='<p class="error">'+esc(e.message)+'</p>'}
 }
-function toggleCustomRules(){
- if(!specialFeaturesUnlocked)return;
- const panel=$('customRules'),opening=panel.classList.contains('hidden');
- if(opening)closeOtherAdminPanels('customRules');
- panel.classList.toggle('hidden',!opening);$('customRulesToggle').setAttribute('aria-expanded',opening?'true':'false');
- if(opening)loadCustomParticipants();
-}
-async function loadCustomParticipants(){
- const box=$('customPairRows');box.innerHTML='<p class="muted">참가자 명단을 불러오는 중입니다.</p>';
- try{
-  const d=await api('/participants',{invite_code:$('adminInviteCode').value,organizer_code:$('adminOrganizerCode').value,admin_password:adminPassword});
-  customParticipants=d.participant_options||[];
-  if(customParticipants.length<2){box.innerHTML='<p class="error">두 명 이상 참가한 모임에서 사용할 수 있습니다.</p>';return}
-  $('customParticipantNames').innerHTML=customParticipants.map(p=>'<option value="'+esc(p.name)+'"></option>').join('');
-  const saved=await api('/custom-rules',{action:'load',invite_code:$('adminInviteCode').value,organizer_code:$('adminOrganizerCode').value,admin_password:adminPassword});
-  box.innerHTML='';
-  if(saved.rules&&saved.rules.length){for(const pair of saved.rules)addCustomPairRow(pair.giver_id,pair.receiver_id)}
-  else addCustomPairRow();
- }catch(e){box.innerHTML='<p class="error">'+esc(e.message)+'</p>'}
-}
-function addCustomPairRow(giverId='',receiverId=''){
- if(!customParticipants.length)return;
- const box=$('customPairRows'),row=document.createElement('div');row.className='custom-pair-row';
- const nameFor=id=>(customParticipants.find(p=>p.id===id)||{}).name||'';
- row.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:7px;align-items:center;margin:9px 0';
- row.innerHTML='<input class="field custom-giver" list="customParticipantNames" autocomplete="off" placeholder="보내는 사람 이름" style="margin:0;min-width:0"><span>→</span><input class="field custom-receiver" list="customParticipantNames" autocomplete="off" placeholder="받는 사람 이름" style="margin:0;min-width:0"><button class="btn" type="button" aria-label="짝 삭제" onclick="removeCustomPairRow(this)">삭제</button>';
- row.querySelector('.custom-giver').value=nameFor(giverId);
- row.querySelector('.custom-receiver').value=nameFor(receiverId);
- row.querySelectorAll('input').forEach(input=>input.addEventListener('change',()=>saveCustomRules(true)));
- box.appendChild(row);
-}
-function selectedCustomPairs(showErrors=true){
- const rows=[...$('customPairRows').querySelectorAll('.custom-pair-row')],pairs=[];
- for(const row of rows){
-  const giverName=row.querySelector('.custom-giver').value.trim(),receiverName=row.querySelector('.custom-receiver').value.trim();
-  if(!giverName&&!receiverName)continue;
-  const giver=customParticipants.find(p=>p.name===giverName),receiver=customParticipants.find(p=>p.name===receiverName);
-  if(!giver||!receiver){if(showErrors)throw Error('참가자 목록에서 이름을 선택해 주세요.');return null}
-  pairs.push({giver_id:giver.id,receiver_id:receiver.id});
- }
- return pairs;
-}
-async function saveCustomRules(silent=false){
- const msg=$('customRulesSaveMsg');if(!silent)msg.textContent='';
- const operation=(async()=>{
-  try{
-   const rules=selectedCustomPairs(!silent);
-   if(!rules)return;
-   const d=await api('/custom-rules',{action:'save',invite_code:$('adminInviteCode').value,organizer_code:$('adminOrganizerCode').value,admin_password:adminPassword,rules});
-   msg.innerHTML='<p class="success">저장 완료</p>';
-  }catch(e){if(!silent)msg.innerHTML='<p class="error">'+esc(e.message)+'</p>'}
- })();
- if(silent)customRulesSavePromise=operation;
- await operation;
-}
-function removeCustomPairRow(button){
- button.parentElement.remove();
- saveCustomRules(true);
-}
-async function runCustomDraw(){
- const box=$('customDrawMsg');box.textContent='';
- if(!specialFeaturesUnlocked){box.innerHTML='<p class="error">특수 기능 인증이 필요합니다.</p>';return}
- let fixedPairs;
- try{fixedPairs=selectedCustomPairs()}catch(e){box.innerHTML='<p class="error">'+esc(e.message)+'</p>';return}
- if(!fixedPairs)return;
- try{await api('/custom-rules',{action:'save',invite_code:$('adminInviteCode').value,organizer_code:$('adminOrganizerCode').value,admin_password:adminPassword,rules:fixedPairs})}catch(e){box.innerHTML='<p class="error">규칙 저장에 실패했습니다: '+esc(e.message)+'</p>';return}
- if(!confirm('직접 지정한 짝을 고정하고 나머지 참가자를 자동으로 추첨합니다. 추첨 후에는 변경할 수 없습니다. 진행할까요?'))return;
- try{
-  const d=await api('/draw-custom',{invite_code:$('adminInviteCode').value,organizer_code:$('adminOrganizerCode').value,admin_password:adminPassword,fixed_pairs:fixedPairs});
-  setTimedMessage(box,'<p class="success">추첨이 완료되었습니다.</p>');
-  $('customRules').classList.add('hidden');$('customRulesToggle').setAttribute('aria-expanded','false');
- }catch(e){setTimedMessage(box,'<p class="error">'+esc(e.message)+' <span class="muted">(오류 코드: '+esc(e.code||'UNKNOWN')+')</span></p>')}
-}
 const adminPanelTimers={};
 function closeOtherAdminPanels(exceptId){
- const panels=[['participantsMsg','participantsToggle'],['historyMsg','historyToggle'],['drawResultsMsg','drawResultsToggle'],['customRules','customRulesToggle']];
+ const panels=[['participantsMsg','participantsToggle'],['historyMsg','historyToggle'],['drawResultsMsg','drawResultsToggle']];
  for(const [panelId,buttonId] of panels){
   if(panelId===exceptId)continue;
   const panel=$(panelId),button=$(buttonId);
-  if(panelId==='customRules')panel.classList.add('hidden');else panel.style.display='none';
+  panel.style.display='none';
   if(button)button.setAttribute('aria-expanded','false');
  }
 }
@@ -413,7 +340,7 @@ function setTimedMessage(box,html){
 }
 async function loadParticipants(){const box=$('participantsMsg');box.textContent='';try{const d=await api('/participants',{invite_code:$('adminInviteCode').value,organizer_code:$('adminOrganizerCode').value,admin_password:adminPassword});const names=d.participant_options.map((p,i)=>'<li class="participant-row"><span>'+(i+1)+'. '+esc(p.name)+'</span>'+(d.drawn?'':'<button class="btn participant-delete" type="button" data-participant-id="'+esc(p.id)+'" onclick="deleteParticipant(this.dataset.participantId)">삭제</button>')+'</li>').join('');box.innerHTML='<div class="success"><strong>'+esc(d.name)+'</strong><p>총 '+d.participant_count+'명 참여'+(d.drawn?' · 추첨 완료':' · 추첨 전')+'</p><ol class="participant-list">'+(names||'<li>아직 참가자가 없습니다.</li>')+'</ol>'+(d.drawn?'<p class="muted">추첨 완료 후 참가자를 삭제하려면 먼저 추첨을 취소해 주세요.</p>':'')+'<button class="btn" onclick="loadParticipants()">새로고침</button></div>'}catch(e){setTimedMessage(box,'<p class="error">'+esc(e.message)+'</p>')}}
 async function deleteParticipant(id){if(!confirm('선택한 참가자를 삭제하시겠습니까? 해당 참가자가 포함된 직접 지정 규칙도 함께 제거됩니다.'))return;const box=$('participantsMsg');try{const d=await api('/participants/delete',{invite_code:$('adminInviteCode').value,organizer_code:$('adminOrganizerCode').value,admin_password:adminPassword,participant_id:id});await loadParticipants();setTimedMessage(box,'<p class="success">'+esc(d.deleted_name)+' 참가자를 삭제했습니다. 현재 '+d.participant_count+'명입니다.</p>')}catch(e){setTimedMessage(box,'<p class="error">'+esc(e.message)+'</p>')}}
-async function draw(){const box=$('drawMsg');box.textContent='';try{if(!confirm('추첨을 진행할까요?'))return;await customRulesSavePromise;await api('/draw',{invite_code:$('adminInviteCode').value,organizer_code:$('adminOrganizerCode').value,admin_password:adminPassword});window.currentDrawResults=null;$('drawResultsMsg').textContent='';setTimedMessage(box,'<p class="success">추첨이 완료되었습니다.</p>')}catch(e){setTimedMessage(box,'<p class="error">'+esc(e.message)+'</p>')}}
+async function draw(){const box=$('drawMsg');box.textContent='';try{if(!confirm('추첨을 진행할까요?'))return;await api('/draw',{invite_code:$('adminInviteCode').value,organizer_code:$('adminOrganizerCode').value,admin_password:adminPassword});window.currentDrawResults=null;$('drawResultsMsg').textContent='';setTimedMessage(box,'<p class="success">추첨이 완료되었습니다.</p>')}catch(e){setTimedMessage(box,'<p class="error">'+esc(e.message)+'</p>')}}
 async function cancelDraw(){const box=$('drawMsg');box.textContent='';if(!confirm('이 모임의 추첨 결과를 취소하시겠습니까? 배정 결과만 삭제되며 참가자 명단과 개인 코드는 유지됩니다. 취소 후 다시 추첨할 수 있습니다.'))return;try{const d=await api('/draw-cancel',{invite_code:$('adminInviteCode').value,organizer_code:$('adminOrganizerCode').value,admin_password:adminPassword});window.currentDrawResults=null;$('drawResultsMsg').textContent='';setTimedMessage(box,'<p class="success">'+esc(d.message)+'</p>')}catch(e){setTimedMessage(box,'<p class="error">'+esc(e.message)+'</p>')}}
 function downloadTextFile(filename,content,type){const blob=new Blob([String.fromCharCode(0xFEFF),content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url)}
 function csvCell(value){return '"'+String(value).replace(/"/g,'""')+'"'}
