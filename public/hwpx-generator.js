@@ -248,7 +248,7 @@
       }
     }
 
-    for (const s of (doc.sections || [])) render(s, 1);
+    for (let sectionIndex=0;sectionIndex<(doc.sections||[]).length;sectionIndex++){if(sectionIndex>0){const pageBreakPara=addPara(sectionDoc,sec,"");pageBreakPara.setAttribute("pageBreak","1");}render(doc.sections[sectionIndex],1);}
 
     (doc.attachments || []).forEach((att, i) => {
       addPara(sectionDoc, sec, `붙임${i + 1}  ${att}`);
