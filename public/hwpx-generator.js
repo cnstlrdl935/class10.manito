@@ -219,8 +219,20 @@
     addPara(sectionDoc, sec, metaParts.join(' | '));
     addPara(sectionDoc, sec, '');
 
-    addTable(sectionDoc, sec, 1, 1, [[doc.title || '보고서']]);
+    if (doc.twoColumnResults) {
+      // 다단 문서에서는 전체 폭 표가 단 경계를 침범하므로 제목도 일반 문단으로 배치한다.
+      addPara(sectionDoc, sec, doc.title || '보고서');
+    } else {
+      addTable(sectionDoc, sec, 1, 1, [[doc.title || '보고서']]);
+    }
     addPara(sectionDoc, sec, '');
+
+    if (doc.twoColumnResults) {
+      for (const line of (doc.resultLines || [])) {
+        addPara(sectionDoc, sec, `○ ${line}`);
+      }
+      return new XMLSerializer().serializeToString(sectionDoc);
+    }
 
     const cnt = [0, 0, 0];
 
@@ -849,6 +861,8 @@
 
       if (!text) {
         ppKey = 'pp_spacer';
+      } else if (doc && doc.twoColumnResults && text === (docTitle || '').trim()) {
+        cpKey = 'cp_title'; ppKey = 'pp_title';
       } else if (isMeta(text)) {
         cpKey = 'cp_meta'; ppKey = 'pp_meta';
       } else if (text.startsWith(BULLET_H2)) {
